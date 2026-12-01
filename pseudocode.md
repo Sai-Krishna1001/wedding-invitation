@@ -195,5 +195,3 @@ Sample frame timing and react to sustained load
 Lower render scale under pressure within the device's allowed range
 Restore detail after performance recovers
 ```
-
-See [prompts.md](prompts.md) for inputs and acceptance checks for each section.
