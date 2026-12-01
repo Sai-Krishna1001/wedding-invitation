@@ -1,197 +1,461 @@
-# Pseudocode for the wedding journey
-
-The blocks describe the order of operations and the state each interaction needs. Each chapter takes a local position from the shared camera path. The same wedding data supplies the title, family invitation, calendar, schedules, venue and RSVP options.
+# Wedding journey pseudocode
 
 ## Shared scroll and rendering
 
-```text
-Measure the document start, sticky span and end of each chapter
-Give each chapter one unit of travel along the camera path
-Map the opening above the first chapter to the descent from the sky
+```pseudocode
+ON layout_ready OR viewport_resized
+    sections ← measure_chapter_bounds()
+    camera_path ← build_camera_path(sections)
 
-On scroll or viewport change
-  Find the current chapter and its local scroll progress
-  Map the sticky span to most of its unit
-  Map the remaining scroll to the transition into the next chapter
-  Send the position to the camera, light, scene groups and text cues
+FUNCTION rail_position(scroll_y)
+    IF scroll_y < sections.first.start
+        RETURN map_range(scroll_y, 0, sections.first.start, -1, 0)
+    END IF
 
-On every render frame
-  Ease the camera toward the position and look target for the current path point
-  Use portrait framing offsets when the viewport is narrow
-  Blend sky, fog and lighting from the current phase of the wedding day
-  Update the active visual interactions from pointer and chapter progress
-  Publish interface state when a visible result changes
+    chapter ← last_section_starting_at_or_before(sections, scroll_y)
+    IF chapter.has_sticky_span
+        IF scroll_y ≤ chapter.sticky_end
+            RETURN chapter.index + map_range(scroll_y, chapter.start, chapter.sticky_end, 0, 0.9)
+        END IF
+        RETURN chapter.index + map_range(scroll_y, chapter.sticky_end, chapter.end, 0.9, 1)
+    END IF
+    RETURN chapter.index + map_range(scroll_y, chapter.start, chapter.end, 0, 1)
+END FUNCTION
 
-On chapter navigation
-  Convert the selected chapter's path position back to a document offset
-  Scroll there and update the current chapter indicator
+ON frame(delta)
+    progress ← rail_position(document_scroll)
+    pose ← sample(camera_path, progress, viewport_aspect)
+    camera ← damp_toward(camera, pose, delta)
+    lighting ← interpolate_daylight(progress)
+    update_chapter_visibility(progress)
+    update_active_interactions(progress, pointer_state)
+    update_text_cues(progress)
+
+ON chapter_selected(chapter)
+    scroll_to(document_offset_for(chapter))
+
+ON first_guest_gesture
+    unlock_audio()
+    apply_mute_preference()
 ```
-
-At the input layer, keep track of pointer position and whether a press becomes a tap or drag. Let links, buttons and form controls handle their own input. Use lower camera sway when the guest asks for reduced motion. Enable audio after a gesture and respect the mute setting.
 
 ## 1. Lantern opening
 
-```text
-Start the shared canvas with sky, lanterns and the couple's title
-Show the date and city in the page once the opening scene is ready
-Load the temple behind the haze while the title appears
-When the temple and minimum intro duration are ready, begin revealing the world
-Also start the reveal after a timeout if readiness stalls
-Ease the haze away, then unlock scrolling and enable the entrance link
+```pseudocode
+phase ← LOADING
+
+ON page_load
+    start_sky_lanterns_and_title()
+    queue_temple_assets()
+    start_readiness_timeout()
+
+ON intro_scene_ready
+    show_invitation_date_and_city()
+    intro_started_at ← clock()
+
+ON readiness_changed OR timer_elapsed
+    opening_played ← intro_scene_ready AND clock() - intro_started_at ≥ minimum_intro_duration
+    IF phase = LOADING AND ((opening_played AND temple_ready) OR readiness_timeout_elapsed)
+        phase ← REVEALING
+        begin_haze_transition()
+    END IF
+
+ON haze_transition_complete
+    IF phase = REVEALING
+        phase ← EXPLORING
+        unlock_scroll()
+        enable_entrance_link()
+    END IF
 ```
 
 ## 2. Gopuram arrival
 
-```text
-Use the opening's scroll distance to move from the clouds toward the tower
-Bring the stone base, palms and painted gopuram into view as the haze clears
-Frame the tower and title using the current aspect ratio
-At the hero position, show the invitation line and scroll cue
+```pseudocode
+FUNCTION gopuram_arrival(progress, aspect_ratio)
+    descent ← limit(progress + 1, 0, 1)
+    pose ← interpolate(cloud_pose, temple_entrance_pose, ease(descent))
+    pose ← apply_portrait_offset(pose, aspect_ratio)
+    set_temple_visibility(temple_ready AND phase ≠ LOADING)
+    set_title_visibility(title_range_contains(progress))
+    set_invitation_cue_visibility(descent = 1)
+    RETURN pose
+END FUNCTION
 ```
 
 ## 3. Gopuram ascent
 
-```text
-Ease between camera poses from the approach to the upper tiers
-Make the corresponding line of copy visible during each reading beat
-Bring the view down toward the doorway at the next chapter boundary
-When scrolling backward, sample the same poses and reading beats in reverse
+```pseudocode
+ON gopuram_ascent_frame(chapter_progress)
+    p ← limit(chapter_progress, 0, 1)
+    pose ← sample_keyframes([approach, upper_tiers, doorway], p)
+    ease_camera_toward(pose)
+
+    FOR EACH line IN ascent_copy
+        line.visible ← line.start ≤ p AND p ≤ line.end
+    END FOR
 ```
 
 ## 4. The Threshold
 
-```text
-Prepare the finished kolam and a map of the order in which it is drawn
-Set reveal progress from the guest's scroll position
-If a pointer traces near the active line or the guest taps the floor
-  Advance the interaction's reveal progress
-Show the greater of scroll progress and interaction progress
-Swing the wooden doors open as the camera approaches
-If the guest brushes or taps a bell, briefly swing it and ring it if sound is enabled
+```pseudocode
+kolam_order ← bake_stroke_order(kolam_path)
+trace_progress ← 0
+
+ON threshold_frame(p, pointer)
+    scroll_reveal ← sample(kolam_scroll_curve, p)
+    current_reveal ← max(scroll_reveal, trace_progress)
+
+    IF pointer_traces_active_stroke(pointer, kolam_path, current_reveal)
+        trace_progress ← limit(current_reveal + trace_step, 0, 1)
+    ELSE IF floor_tapped(pointer)
+        trace_progress ← limit(current_reveal + tap_step, 0, 1)
+    END IF
+
+    reveal_strokes(kolam_order, max(scroll_reveal, trace_progress))
+    set_door_angle(sample(door_opening_curve, p))
+
+ON bell_hit(bell)
+    add_swing_impulse(bell)
+    play_chime_if_enabled(bell.note)
 ```
 
 ## 5. The Pillar Hall, palm leaves and family scrolls
 
-```text
-Place repeated granite columns and reliefs along the corridor
-As the camera advances, light the aisle and move a warm light with the pointer
-Fan open the palm leaves in the invitation beat
-For each family scroll, combine its scroll-driven progress with its gesture progress
-Advance gesture progress on a downward drag or a tap near the scroll
-Unroll the fabric and reveal the family inscription at the combined progress
+```pseudocode
+ON hall_frame(p, pointer)
+    aim_warm_light(pointer)
+    set_palm_leaf_opening(sample(leaf_opening_curve, p))
+
+    FOR EACH aisle_lamp IN lamps
+        aisle_lamp.lit ← p ≥ aisle_lamp.light_at
+    END FOR
+
+    FOR EACH scroll IN family_scrolls
+        base ← sample(scroll.unfurl_curve, p)
+        IF dragged_down(scroll, pointer)
+            scroll.gesture_progress ← limit(scroll.gesture_progress + drag_amount(pointer), 0, 1)
+        ELSE IF tapped(scroll, pointer)
+            scroll.gesture_progress ← limit(scroll.gesture_progress + tap_step, 0, 1)
+        END IF
+        unfurl(scroll, max(base, scroll.gesture_progress))
+    END FOR
 ```
 
 ## 6. Our Story
 
-```text
-Lay out the moments in order with their corresponding photo groups
-As chapter progress advances, ease from one centered moment to the next
-Draw the looping kolam line in proportion to chapter progress
-If a frame is dragged, follow the hand and spring back on release
-Open the tapped photo or the first photo of the current moment from the gallery button
-Pause page scrolling while the gallery is open
-On close or Escape, resume scrolling and return keyboard focus
+```pseudocode
+ON story_frame(p)
+    display_position ← sample(moment_timeline_with_holds, p)
+    current_moment ← round(display_position)
+    center_timeline_at(display_position)
+    draw_kolam_timeline(p)
+
+ON photo_frame_dragged(photo, offset)
+    move_frame_with_pointer(photo, offset)
+
+ON photo_frame_released(photo)
+    spring_frame_back(photo)
+
+ON photo_frame_tapped(photo)
+    open_gallery_at(photo)
+
+ON view_photographs
+    open_gallery_at(story[current_moment].photos.first)
+
+PROCEDURE open_gallery_at(photo)
+    previous_focus ← focused_element()
+    pause_page_scroll()
+    display_gallery(photo)
+    focus_close_button()
+END PROCEDURE
+
+ON gallery_navigation(direction)
+    active_photo ← wrap(active_photo + direction, total_photos)
+
+ON gallery_closed OR escape_pressed_in_gallery
+    dismiss_gallery()
+    resume_page_scroll()
+    restore_focus(previous_focus)
 ```
 
 ## 7. Muhurtham
 
-```text
-Keep five wick states and a count of lit wicks
-While the lamp is active, hit-test the wick positions against pointer or tap input
-If a touch misses the wicks, advance to the next unlit wick
-Late in the chapter, light any remaining wicks in sequence
-When the lit count grows, reveal the next medallion
-Allow a revealed medallion to turn when selected
-When all five are lit, show the countdown and both calendar actions
-Compute remaining time from the wedding instant, with a floor of zero
-Build the calendar entries from the ceremony start, end and location
+```pseudocode
+lit_wicks ← empty_set
+
+ON lamp_frame(p, pointer)
+    wick ← hit_test_wick(pointer)
+    IF wick exists
+        light_wick(wick)
+    ELSE IF touch_tapped(pointer) OR scheduled_auto_light_due(p)
+        next_wick ← first_unlit_wick()
+        IF next_wick exists
+            light_wick(next_wick)
+        END IF
+    END IF
+
+PROCEDURE light_wick(wick)
+    IF wick IN lit_wicks
+        RETURN
+    END IF
+
+    add wick TO lit_wicks
+    ignite_flame(wick)
+    reveal_medallion(size(lit_wicks))
+    IF size(lit_wicks) = 5
+        show_countdown_and_calendar()
+    END IF
+END PROCEDURE
+
+ON revealed_medallion_selected(medallion)
+    toggle_medallion_face(medallion)
+
+ON countdown_tick
+    remaining ← max(0, ceremony.start_instant - current_instant)
+    display_countdown(split_into_days_hours_minutes_seconds(remaining))
+
+ON calendar_action(format)
+    deliver_calendar_entry(format, ceremony.start, ceremony.end, ceremony.location)
 ```
 
 ## 8. The Celebrations
 
-```text
-Make one card per celebration and show its photo, meaning and schedule first
-When activated by click, tap or keyboard, toggle the card face
-Show venue, dress code and swatches on the reverse
-Ease desktop pointer tilt back to center when the guest leaves the card
-Use the hovered, focused or most visible card to tint the surrounding night scene
+```pseudocode
+FOR EACH event IN wedding_schedule
+    make_card(
+        front = [event.photo, event.meaning, event.schedule],
+        back = [event.venue, event.dress_code, event.swatches]
+    )
+END FOR
+
+ON card_activated(card)
+    card.flipped ← NOT card.flipped
+    show_card_face(card, card.flipped)
+
+ON mouse_moved_over_card(card, pointer)
+    set_card_tilt(card, pointer_offset_from_center(pointer, card))
+
+ON mouse_left_card(card)
+    reset_card_tilt(card)
+
+ON card_focused OR card_hovered OR visible_card_changed
+    card ← active_card_in_view()
+    IF card exists
+        blend_courtyard_tint(card.tint)
+    END IF
 ```
 
 ## 9. The Venue
 
-```text
-Show the diorama on the left or above the address card, depending on available space
-On drag start, remember the pointer location and model angle
-Set the target angle from the horizontal drag distance, or step it from the rotation buttons
-Ease the miniature toward the target angle
-Keep directions, contact links and expandable travel notes in the page
+```pseudocode
+rotation ← 0
+
+ON venue_drag_started(pointer)
+    drag ← { id: pointer.id, start_x: pointer.x, start_angle: rotation }
+
+ON venue_drag_moved(pointer)
+    IF drag exists AND pointer.id = drag.id
+        rotation ← drag.start_angle + (pointer.x - drag.start_x) × sensitivity
+    END IF
+
+ON venue_drag_ended OR venue_drag_cancelled
+    drag ← NONE
+
+ON rotate_button_activated(direction)
+    rotation ← rotation + direction × rotation_step
+
+ON venue_frame(delta)
+    model.angle ← damp_toward(model.angle, rotation, delta)
+
+ON venue_action_selected(action)
+    OPEN venue_links[action]
 ```
 
 ## 10. The Feast
 
-```text
-Start with an empty banana leaf and an ordered dish list
-On a scene tap or the serve button, advance by one dish up to the list length
-Reveal that dish at its assigned place and announce its name and description
-When the list is exhausted, offer to clear the leaf
-On reset, hide all dishes and return to the beginning of the list
+```pseudocode
+served_count ← 0
+
+ON leaf_tapped OR serve_button_activated
+    IF served_count < size(ordered_menu)
+        dish ← ordered_menu[served_count]
+        place_dish(dish, dish.leaf_position)
+        announce(dish.name, dish.description)
+        served_count ← served_count + 1
+    END IF
+
+    IF served_count = size(ordered_menu)
+        show_clear_leaf_button()
+    END IF
+
+ON clear_leaf
+    remove_served_dishes()
+    served_count ← 0
+    show_serve_button()
 ```
 
 ## 11. Your Reply
 
-```text
-Prefill the guest link's name when the name input is empty
-Bind attendance, guest-count lamps, celebration choices and meal choice to form state
-Align semantic form controls with the current camera projection of the shrine
-If the name is missing, focus its field before starting a seal
-When a pointer hold reaches its threshold or a keyboard user activates the seal
-  Check that a submission is not already sending
-  Send the reply with zero guests and no events for a decline
+```pseudocode
+ON invite_loaded(guest_name)
+    IF reply.name is empty
+        reply.name ← guest_name
+    END IF
 
-On the server
-  Parse the reply, require a name and bound the fields
-  Forward it to the configured destination or save it to the project's data store
-  Return the result to the interface
+ON seal_pressed
+    IF reply.name is empty
+        focus_name_field()
+    ELSE IF status ≠ SENDING
+        hold_started_at ← clock()
+    END IF
 
-On acknowledgement, confirm the reply and play the seal effect
-On failure, show the retry state and preserve the guest's selections
+ON seal_released_early OR pointer_cancelled
+    hold_started_at ← NONE
+
+ON hold_threshold_reached OR seal_activated_from_keyboard
+    submit_reply()
+
+PROCEDURE submit_reply()
+    IF status = SENDING
+        RETURN
+    END IF
+    IF reply.name is empty
+        focus_name_field()
+        RETURN
+    END IF
+
+    payload ← copy(reply)
+    IF payload.attending = FALSE
+        payload.guest_count ← 0
+        payload.events ← empty_list
+    END IF
+
+    status ← SENDING
+    result ← send_to_reply_endpoint(payload)
+    IF result.accepted
+        status ← CONFIRMED
+        play_seal_effect()
+    ELSE
+        status ← RETRY
+    END IF
+END PROCEDURE
+
+ON server_receives_reply(payload)
+    record ← validate_and_bound_fields(payload)
+    IF record.invalid
+        RETURN rejected
+    END IF
+
+    delivered ← forward_to_configured_destination(record)
+    IF NOT delivered
+        save_reply_to_store(record)
+    END IF
+    RETURN accepted
 ```
 
 ## 12. Shower Your Blessings
 
-```text
-Read the shared count and recent lamps when the page loads
-When the guest taps or drags in the chapter, spawn rice and petals from a particle pool
-Increase the displayed count and collect the increment for the next batch
-Send accumulated increments to the server on a short timer
-On a written blessing, create a local floating lamp and post the message
-Sanitize and store the message on the server and increase the count
-When serving recent lamps, return each public message with its ID
-Animate the lamps drifting over the water
+```pseudocode
+pending_count ← 0
+
+ON page_load
+    shared_count, lamps ← fetch_public_blessings()
+
+ON shower_gesture(pointer)
+    emit_rice_and_petals(pointer.position)
+    shared_count ← shared_count + 1
+    pending_count ← pending_count + 1
+    schedule_flush_if_needed()
+
+ON flush_timer
+    IF pending_count > 0
+        added ← pending_count
+        pending_count ← 0
+        result ← post_blessing_increment(added)
+        IF result.accepted
+            shared_count ← max(shared_count, result.count)
+        END IF
+    END IF
+
+ON written_blessing_submitted(message)
+    message ← trim(message)
+    IF message is empty
+        RETURN
+    END IF
+    add_floating_lamp(message)
+    post_written_blessing(message)
+
+ON server_receives_blessing(increment, message)
+    records ← load_blessing_store()
+    records.count ← records.count + bound_increment(increment)
+    IF cleaned(message) exists
+        append_new_lamp(records, cleaned(message))
+        records.count ← records.count + 1
+    END IF
+    save_blessing_store(records)
+
+ON public_blessings_requested
+    RETURN { count: shared_count, lamps: recent_lamp_fields([id, text]) }
 ```
 
 ## 13. A Thousand Lamps
 
-```text
-When the guest reaches the final courtyard, await a scene tap
-Start the wave when the guest taps, scrolls farther or waits briefly
-For each lamp, derive its ignition time from distance to the first flame
-Raise the flames as the wave reaches them
-When the final lamp is lit, announce completion and show the closing lines
-On Return to the beginning, scroll back to the gopuram
+```pseudocode
+wave_start ← NONE
+finished ← FALSE
+
+ON finale_frame(p, elapsed_since_entry, scene_tap)
+    IF wave_start = NONE AND (scene_tap OR elapsed_since_entry ≥ delay OR p ≥ auto_start_progress)
+        wave_start ← clock()
+    END IF
+    IF wave_start = NONE
+        RETURN
+    END IF
+
+    wave_time ← max(clock() - wave_start, scroll_driven_wave_time(p))
+    all_lit ← TRUE
+
+    FOR EACH lamp IN courtyard_lamps
+        ignition_time ← distance(lamp, first_lamp) / wave_speed
+        lamp.lit ← wave_time ≥ ignition_time
+        all_lit ← all_lit AND lamp.lit
+    END FOR
+
+    IF all_lit AND NOT finished
+        finished ← TRUE
+        announce_lamp_wave_complete()
+    END IF
+    set_closing_lines_visible(p ≥ closing_start)
+
+ON return_to_beginning_activated
+    scroll_to(document_offset_for(gopuram))
 ```
 
 ## Scene loading and mobile performance
 
-```text
-When approaching a chapter, mount its 3D group ahead of time while hidden
-Warm shaders and upload textures in small batches
-Show the group in its visible range and refresh static shadows
-Keep the group briefly after passing it so small scroll reversals are cheap
-After leaving its range, release geometry, materials and textures owned by that group
-Keep assets that are still shared by a visible group
+```pseudocode
+ON chapter_range_checked(chapter, progress)
+    IF approaching(chapter, progress) AND NOT chapter.mounted
+        mount_hidden(chapter)
+        warm_shaders_and_textures_in_batches(chapter)
+    END IF
 
-Sample frame timing and react to sustained load
-Lower render scale under pressure within the device's allowed range
-Restore detail after performance recovers
+    IF chapter.mounted
+        should_show ← in_visible_range(chapter, progress)
+        IF should_show AND NOT chapter.visible
+            request_static_shadow_refresh()
+        END IF
+        chapter.visible ← should_show
+        IF outside_retention_range(chapter, progress)
+            unmount(chapter)
+            release_unshared_resources(chapter)
+        END IF
+    END IF
+
+ON sustained_frame_timing_update(frame_time)
+    IF frame_time > slow_frame_budget
+        pixel_ratio ← max(device_floor, pixel_ratio - quality_step)
+    ELSE IF frame_time < recovery_budget
+        pixel_ratio ← min(device_ceiling, pixel_ratio + quality_step)
+    END IF
 ```
