@@ -1,5 +1,15 @@
 # Vikram & Nila — A Tamil wedding in 3D
 
+## Run the visual prototype
+
+The repository includes a browser-ready WebGL prototype. A single 3D camera follows the guest through the gopuram, threshold, pillared hall, courtyard, feast, reply shrine and temple tank. Scroll progress moves the camera continuously; chapter names appear as plain scene captions, without floating cards. The geometry is generated in code because the original 3D models are not in this repository.
+
+```sh
+python3 -m http.server 4173
+```
+
+Then open [http://localhost:4173](http://localhost:4173). Press `Ctrl+C` in the terminal to stop the server. Scroll forward and backward to move the camera through the journey. The reference screenshots remain in `screenshots/` for comparison.
+
 We built a wedding invitation as a walk through a Tamil temple. The visit begins among sky lanterns, descends toward the gopuram, passes through a pillared hall and courtyard, and ends beside a temple tank after dark. Along the way, guests can trace a kolam, light a brass lamp, explore the celebrations and seal their RSVP.
 
 ![Paper lanterns lift through clouds above the invitation title.](screenshots/lantern-opening.png)
