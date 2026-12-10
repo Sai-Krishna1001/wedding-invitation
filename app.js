@@ -1,21 +1,21 @@
 const chapters = [
-  {title:"The Gopuram", telugu:"గోపురం", label:"Arrival", eyebrow:"Arrival", text:"A white-and-gold gopuram rises above the mango groves. Lanterns sway, the first deepams are lit, and the invitation begins beneath an open Andhra sky.", action:"Step through the gate", kind:"next"},
+  {title:"The Gopuram", telugu:"గోపురం", label:"Arrival", eyebrow:"Arrival", text:"A white-and-gold gopuram rises above the coconut groves. Lanterns sway, the first deepams are lit, and the invitation begins beneath an open Andhra sky.", action:"Step through the gate", kind:"next"},
   {title:"The Threshold", telugu:"గడప", label:"Auspicious beginnings", eyebrow:"Auspicious beginnings", text:"At the doorway, a muggulu is drawn in rice flour and marigold. Add a little more colour to the pattern before the doors open.", action:"Draw the muggulu", kind:"muggulu"},
   {title:"The Pillar Hall", telugu:"స్తంభాల మండపం", label:"The welcome", eyebrow:"A gathering of families", text:"Carved granite, hanging brass lamps and strings of jasmine. Families gather under the pillared hall as the evening cools.", action:"", kind:""},
   {title:"The Invitation", telugu:"పిలుపు", label:"Our invitation", eyebrow:"Words carried with care", text:"On a card bordered in gold, two names are written with the blessings of everyone who raised them. We are so glad you are part of this story.", action:"", kind:""},
   {title:"With Our Families", telugu:"కుటుంబం", label:"Two families, one celebration", eyebrow:"With our families", text:"Aunties arrive with trays of turmeric and sweets, uncles arrive with blessings, and the courtyard fills with the sound of everyone we love.", action:"", kind:""},
   {title:"Our Story", telugu:"మా కథ", label:"The moments that led us here", eyebrow:"A little bit about us", text:"From a first coffee near the Krishna river to the day we chose forever. Open a frame from our journey to take a closer look.", action:"View the frames", kind:"gallery"},
-  {title:"Muhurtham", telugu:"ముహూర్తం", label:"The sacred hour", eyebrow:"Five flames, one promise", text:"Under a canopy of marigold and mango leaves, the sacred fire is lit. Each flame is a wish for the life we begin together: kindness, laughter, patience, courage and a home full of love.", action:"Light a deepam", kind:"wick"},
+  {title:"Muhurtham", telugu:"ముహూర్తం", label:"The sacred hour", eyebrow:"Five flames, one promise", text:"Under a canopy of marigold and banana leaves, the sacred fire is lit. Each flame is a wish for the life we begin together: kindness, laughter, patience, courage and a home full of love.", action:"Light a deepam", kind:"wick"},
   {title:"The Celebrations", telugu:"వేడుకలు", label:"Join the festivities", eyebrow:"A few days of joy", text:"Haldi in the morning, sangeet under the stars, and a feast that refuses to end. Turn a card to see what is planned.", action:"Turn a card", kind:"cards"},
-  {title:"The Venue", telugu:"వేదిక", label:"Where we will meet", eyebrow:"A place for our people", text:"A kalyana mandapam wrapped in mango leaves, a courtyard made for music, and a temple tank that holds a thousand lights. Rotate the little mandapam.", action:"Rotate the mandapam", kind:"venue"},
-  {title:"The Feast", telugu:"విందు", label:"Come hungry", eyebrow:"A meal made for sharing", text:"Pulihora, gutti vankaya, gongura pachadi and payasam, served on a banana leaf with people we love. Help us serve the first few dishes.", action:"Serve the next dish", kind:"feast"},
+  {title:"The Venue", telugu:"వేదిక", label:"Where we will meet", eyebrow:"A place for our people", text:"A kalyana mandapam wrapped in marigold and banana leaves, a courtyard made for music, and a temple tank that holds a thousand lights. Rotate the little mandapam.", action:"Rotate the mandapam", kind:"venue"},
+  {title:"The Feast", telugu:"విందు", label:"Come hungry", eyebrow:"A meal made for sharing", text:"Pulihora, gutti vankaya, gongura pachadi and payasam, served on a banana leaf with people we love. Help us dress the table with flowers before the feast.", action:"Add a flower", kind:"feast"},
   {title:"Your Reply", telugu:"మీ జవాబు", label:"Save your place", eyebrow:"We hope you can join us", text:"Let us know if you can make it. This prototype keeps your reply in this browser only; it is not connected to a guest list.", action:"Send a sample reply", kind:"rsvp"},
   {title:"Shower Your Blessings", telugu:"ఆశీర్వాదం", label:"A wish for the couple", eyebrow:"Leave a little light", text:"Send a blessing and watch another deepam join the temple tank. Your wishes stay in this browser during the demo.", action:"Send a blessing", kind:"blessings"},
   {title:"A Thousand Lamps", telugu:"వెయ్యి దీపాలు", label:"Until we meet", eyebrow:"One light becomes many", text:"Thank you for walking with us. Light the first lamp and watch a wave of warmth travel across the courtyard. Beyond the tank, the DJ booth wakes and the sangeet carries on under the stars.", action:"Light the first lamp", kind:"finale"}
 ];
 const allChapters = [{title:'The Opening', telugu:'శుభలేఖ'}, ...chapters];
 const photos = [
-  {src:'screenshots/andhra-gopuram.png', alt:'The white and gold gopuram above the mango trees'},
+  {src:'screenshots/andhra-gopuram.png', alt:'The white and gold gopuram above the coconut palms'},
   {src:'screenshots/andhra-mandapam.png', alt:'The kalyana mandapam glowing with marigold and lamps'},
   {src:'screenshots/andhra-tank.png', alt:'Floating deepams on the temple tank at night'}
 ];
@@ -28,7 +28,7 @@ const dockContext = document.querySelector('#dockContext');
 const dots = [];
 let activeChapter = -1;
 let soundOn = false;
-let mugguluCount = 0, wickCount = 0, servedCount = 0, rotation = 0, galleryIndex = 0, toastTimer;
+let mugguluCount = 0, wickCount = 0, flowerCount = 0, rotation = 0, galleryIndex = 0, toastTimer;
 let blessingCount = Number(localStorage.getItem('vn-blessings') || 0);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -37,7 +37,7 @@ function makeExtras(kind) {
   if (kind === 'gallery') return `<div class="story-strip">${photos.map((photo,i)=>`<button class="story-thumb" data-gallery="${i}" aria-label="Open ${photo.alt}"><img src="${photo.src}" alt=""></button>`).join('')}</div>`;
   if (kind === 'cards') return `<div class="card-row">${['Haldi','Sangeet','Muhurtham'].map((name,i)=>`<button class="event-card" type="button" aria-label="Turn ${name} card"><span class="event-card-inner"><span class="event-face"><i>${String(i+1).padStart(2,'0')}</i>${name}</span><span class="event-face event-back">${['Turmeric blessings','Music and laughter','The sacred hour'][i]}</span></span></button>`).join('')}</div>`;
   if (kind === 'venue') return `<div class="venue-model" id="venueModel" aria-label="Rotating mandapam model"><span class="venue-tier"></span><span class="venue-tier"></span><span class="venue-tier"></span><b>కళ్యాణ మండపం</b></div><div class="venue-controls"><button type="button" data-rotate="-1" aria-label="Rotate left">←</button><button type="button" data-rotate="1" aria-label="Rotate right">→</button></div>`;
-  if (kind === 'feast') return `<div class="dish-list" id="dishList"><span class="dish-chip">Banana leaf</span></div>`;
+  if (kind === 'feast') return `<div class="flower-list" id="flowerList"><span class="flower-chip">Table flowers</span></div>`;
   if (kind === 'rsvp') return `<form class="demo-form" id="rsvpForm"><input name="name" placeholder="Your name" aria-label="Your name" autocomplete="name" required><select name="reply" aria-label="Attendance"><option value="yes">Joyfully accepts</option><option value="no">Sends regrets</option></select><button type="submit">Send sample reply</button><p class="form-note">Demo only · nothing is sent or stored on a server.</p></form>`;
   if (kind === 'blessings') return `<div class="counter" id="blessingCount">${blessingCount}</div><div class="bless-actions"><button type="button" id="blessingButton">+ Add a blessing</button><span class="form-note">blessings shared in this browser</span></div><div class="blessing-lamps" id="blessingLamps"></div>`;
   if (kind === 'wick') return `<div class="wick-row" aria-label="Deepams lit">${Array.from({length:5},(_,i)=>`<span class="wick ${i<wickCount?'lit':''}"></span>`).join('')}</div>`;
@@ -164,20 +164,20 @@ function lightWick() {
   document.querySelectorAll('.wick').forEach((wick, i) => wick.classList.toggle('lit', i < wickCount));
   showToast(wickCount === 5 ? 'Five wishes for your life together.' : 'A new deepam joins the mandapam.');
 }
-function serveDish() {
-  const dishes = ['Pulihora', 'Gutti Vankaya', 'Gongura Pachadi', 'Pappu', 'Payasam', 'Vadiyalu'];
-  if (servedCount >= dishes.length) {
-    servedCount = 0;
-    document.querySelector('#dishList').innerHTML = '<span class="dish-chip">Banana leaf</span>';
-    showToast('The banana leaf is ready for another serving.');
+function dressTable() {
+  const flowers = ['Jasmine', 'Marigold', 'Rose', 'Lotus', 'Kanakambaram', 'Tulasi'];
+  if (flowerCount >= flowers.length) {
+    flowerCount = 0;
+    document.querySelector('#flowerList').innerHTML = '<span class="flower-chip">Table flowers</span>';
+    showToast('A fresh garland begins across the table.');
     return;
   }
-  const list = document.querySelector('#dishList');
+  const list = document.querySelector('#flowerList');
   const chip = document.createElement('span');
-  chip.className = 'dish-chip';
-  chip.textContent = dishes[servedCount++];
+  chip.className = 'flower-chip';
+  chip.textContent = flowers[flowerCount++];
   list.append(chip);
-  showToast(`Served ${chip.textContent}.`);
+  showToast(`${chip.textContent} added to the table.`);
 }
 function rotateVenue(dir) {
   rotation += dir * 24;
@@ -228,7 +228,7 @@ document.addEventListener('click', event => {
     if (kind === 'muggulu') advanceMuggulu();
     if (kind === 'wick') lightWick();
     if (kind === 'gallery') openGallery(0);
-    if (kind === 'feast') serveDish();
+    if (kind === 'feast') dressTable();
     if (kind === 'venue') rotateVenue(1);
     if (kind === 'cards') {
       const cards = [...document.querySelectorAll('.event-card')];

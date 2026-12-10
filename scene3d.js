@@ -186,53 +186,43 @@
     }
     const topx = x + .7 * s, topz = z + .2 * s, topy = 1.25 + h;
     sphere(topx, topy, topz, .42 * s, C.leafDark, 6, 4);
-    for (let i = 0; i < 11; i++) {
-      const a = i * Math.PI * 2 / 11 + .15;
+    for (let i = 0; i < 13; i++) {
+      const a = i * Math.PI * 2 / 13 + .15;
       frond(topx, topy, topz, a, (2.7 + (i % 3) * .5) * s, i % 2 ? C.leaf : C.leafLight);
     }
-    for (let i = 0; i < 3; i++) {
-      const a = i * 2.1;
-      sphere(topx + Math.cos(a) * .35 * s, topy - .3 * s, topz + Math.sin(a) * .35 * s, .22 * s, C.bark, 6, 4);
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.3;
+      sphere(topx + Math.cos(a) * .38 * s, topy - .3 * s - (i % 2) * .12 * s, topz + Math.sin(a) * .38 * s, .2 * s, i % 3 ? C.bark : C.banana, 6, 4);
     }
-  }
-  function mangoTree(x, z, s = 1) {
-    const h = 3.6 * s;
-    cylinder(x, .25, z, .52 * s, .5, C.bark, 7);
-    cylinder(x, h / 2, z, .38 * s, h, C.bark, 7);
-    cylinder(x + h * .13, h * .62, z, .17 * s, h * .62, C.bark, 6);
-    cylinder(x - h * .1, h * .7, z, .14 * s, h * .5, C.bark, 6);
-    const top = h + .1;
-    const blobs = [
-      [0, top + 1.0, 0, 2.2], [1.8, top + .3, .7, 1.55], [-1.7, top + .45, -.5, 1.7],
-      [.4, top + 2.0, -.6, 1.45], [-.5, top - .1, 1.4, 1.35], [1.1, top + 1.25, 1.25, 1.18],
-      [-1.1, top + 1.5, 1.0, 1.05]
-    ];
-    blobs.forEach(([ox, oy, oz, r], i) => sphere(
-      x + ox * s, oy * s, z + oz * s, r * s,
-      i % 3 === 1 ? C.leafDark : (i % 2 ? C.leafLight : C.leaf), 7, 5
-    ));
-    for (let i = 0; i < 8; i++) {
-      const a = i * 2.15;
-      sphere(x + Math.cos(a) * 2.15 * s, top + 1.05 * s + Math.sin(a * 1.7) * .7 * s, z + Math.sin(a) * 1.95 * s, .13 * s, C.marigold, 4, 3);
-    }
+    flowerBed(x - .5 * s, z + .5 * s, .8 * s, s > 1.05 ? C.rose : C.marigold);
   }
   function banana(x, z, s = 1) {
-    cylinder(x, 1.15 * s, z, .2 * s, 2.3 * s, C.banana, 7);
-    for (let i = 0; i < 7; i++) {
-      const a = i * 2.39996 + x * .31;
-      const dx = Math.cos(a), dz = Math.sin(a), px = -dz, pz = dx;
-      const len = (2.1 + (i % 3) * .32) * s;
-      const base = [x, 1.95 * s, z];
-      const mid = [x + dx * len * .45, 2.62 * s + (i % 2) * .12, z + dz * len * .45];
-      const tip = [x + dx * len, 1.95 * s - .4 * s, z + dz * len];
-      const w = .58 * s;
-      quad(
-        [mid[0] + px * w, mid[1], mid[2] + pz * w],
-        tip,
-        [mid[0] - px * w, mid[1], mid[2] - pz * w],
-        base, i % 2 ? C.banana : C.leaf, true
-      );
+    // A plantain clump: a tall mother stem with two younger suckers.
+    const stems = [[0, 0, 1, 9], [.46, .2, .82, 6], [-.38, -.24, .88, 6]];
+    for (const [ox, oz, hs, leaves] of stems) {
+      const bx = x + ox * s, bz = z + oz * s, h = 2.3 * s * hs;
+      cylinder(bx, h * .5, bz, .2 * s * hs, h, C.banana, 7);
+      for (let i = 0; i < leaves; i++) {
+        const a = i * 2.39996 + bx * .31;
+        const dx = Math.cos(a), dz = Math.sin(a), px = -dz, pz = dx;
+        const len = (2.1 + (i % 3) * .32) * s * hs;
+        const base = [bx, h * .85, bz];
+        const mid = [bx + dx * len * .45, h * 1.14 + (i % 2) * .12 * s, bz + dz * len * .45];
+        const tip = [bx + dx * len, h * .74, bz + dz * len];
+        const w = .58 * s * hs;
+        quad(
+          [mid[0] + px * w, mid[1], mid[2] + pz * w],
+          tip,
+          [mid[0] - px * w, mid[1], mid[2] - pz * w],
+          base, i % 2 ? C.banana : C.leaf, true
+        );
+      }
     }
+    const top = 2.35 * s;
+    cylinder(x + .12 * s, top - .12 * s, z - .05 * s, .05 * s, .66 * s, C.banana, 5);
+    sphere(x + .12 * s, top - .48 * s, z - .05 * s, .18 * s, C.maroon, 6, 4);
+    sphere(x + .12 * s, top - .66 * s, z - .05 * s, .09 * s, C.wine, 5, 4);
+    flowerBed(x + .7 * s, z + .85 * s, .8 * s, C.marigold);
   }
   function garland(x1, y1, z1, x2, y2, z2, count = 16, sag = .8, r = .09, c1 = C.marigold, c2 = C.saffron) {
     for (let i = 1; i < count; i++) {
@@ -268,16 +258,51 @@
       sphere(x + Math.cos(a) * .45 * s, .16 + (i % 2) * .1, z + Math.sin(a) * .45 * s, .22 * s, i % 3 ? color : C.leaf, 5, 4);
     }
   }
+  function petals(cx, cz, r = 1, color = C.marigold, count = 6) {
+    for (let i = 0; i < count; i++) {
+      const a = i * 2.39996 + cx * .61;
+      const d = ((i % 3) + .6) * r / 3;
+      const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+      const dx = Math.cos(a) * .17, dz = Math.sin(a) * .17, px = -dz * .55, pz = dx * .55;
+      quad(
+        [x - dx + px, .04, z - dz + pz], [x + dx + px, .04, z + dz + pz],
+        [x + dx - px, .04, z + dz - pz], [x - dx - px, .04, z - dz - pz],
+        i % 3 === 0 && color === C.marigold ? C.rose : color, true
+      );
+    }
+  }
+  function lotus(x, z, s = 1) {
+    cylinder(x, .075, z, .5 * s, .04, C.leafDark, 10);
+    cylinder(x, .08, z, .4 * s, .04, C.leaf, 10);
+    for (let i = 0; i < 7; i++) {
+      const a = i * Math.PI * 2 / 7 + .3;
+      const dx = Math.cos(a), dz = Math.sin(a);
+      quad(
+        [x + dx * .1, .13, z + dz * .1],
+        [x + dx * .3, .3 * s, z + dz * .3],
+        [x + dx * .52, .12, z + dz * .52],
+        [x + dx * .32, .12, z + dz * .32], i % 3 ? C.rose : C.silk, true
+      );
+    }
+    sphere(x, .18 * s, z, .13 * s, C.jasmine, 6, 4);
+  }
+  function floralArch(z) {
+    for (const sx of [-1, 1]) {
+      cylinder(sx * 5.65, 2.2, z, .18, 4.4, C.bark, 7);
+      cylinder(sx * 5.65, 4.2, z, .3, .24, C.goldDark, 9);
+      sphere(sx * 5.65, 4.46, z, .3, C.leafDark, 6, 4);
+      for (let k = 0; k < 3; k++) {
+        const a = k * 2.1;
+        sphere(sx * 5.65 + Math.cos(a) * .12, 4.52 + Math.sin(a) * .1, z + Math.sin(a) * .12, .2, k % 2 ? C.marigold : C.jasmine, 5, 4);
+      }
+      flowerBed(sx * 5.2, z + .7, 1.0, sx < 0 ? C.rose : C.marigold);
+    }
+    garland(-5.65, 4.46, z, 0, 3.62, z, 18, .55, .12);
+    garland(0, 3.62, z, 5.65, 4.46, z, 18, .55, .12);
+    for (let i = 0; i < 5; i++) sphere(-2.4 + i * 1.2, 3.92 - Math.sin((i + 1) / 6 * Math.PI) * .12, z + .04, .14, i % 2 ? C.jasmine : C.flameHot, 5, 4);
+  }
 
   /* ------------------------------------------------------------------- props */
-  function lamp(x, z, scale = 1) {
-    box(x, .12 * scale, z, .65 * scale, .24 * scale, .65 * scale, C.stoneDark);
-    cylinder(x, .34 * scale, z, .16 * scale, .26 * scale, C.brass, 10);
-    cylinder(x, .77 * scale, z, .09 * scale, .72 * scale, C.brass, 10);
-    box(x, .48 * scale, z, .55 * scale, .12 * scale, .48 * scale, C.brass);
-    cylinder(x, 1.25 * scale, z, .25 * scale, .12 * scale, C.brass, 12);
-    sphere(x, 1.48 * scale, z, .16 * scale, C.flame, 6, 4);
-  }
   function hangingLamp(x, y, z, scale = 1) {
     cylinder(x, y - .55 * scale, z, .035 * scale, 1.1 * scale, C.goldDark, 5);
     cylinder(x, y - 1.15 * scale, z, .26 * scale, .12 * scale, C.brass, 10);
@@ -466,7 +491,17 @@
     }
     for (let i = 0; i < 5; i++) garland(-3.9 + i * 1.95, 6.05, z + 4.4, -3.9 + (i + 1) * 1.95, 6.05, z + 4.4, 8, .34, .09, C.marigold, C.jasmine);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) kalasham(sx * 4.15, 6.6, z + sz * 4.2, .92);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      for (let k = 0; k < 5; k++) {
+        const a = k * Math.PI * 2 / 5;
+        sphere(sx * 3.15 + Math.cos(a) * .72, 5.82, z + sz * 3.5 + Math.sin(a) * .72, .17, k % 2 ? C.marigold : C.jasmine, 5, 4);
+      }
+    }
     box(0, .4, z, 2.2, .65, 2.2, C.stoneDark);
+    for (let i = 0; i < 20; i++) {
+      const a = i * Math.PI * 2 / 20;
+      sphere(Math.cos(a) * 1.35, .13, z + Math.sin(a) * 1.35, .1, i % 2 ? C.marigold : C.jasmine, 4, 3);
+    }
     box(0, .82, z, 1.7, .2, 1.7, C.brass);
     for (let i = 0; i < 4; i++) {
       const a = i * Math.PI / 2 + .45;
@@ -483,17 +518,20 @@
   function feast(z = -86) {
     box(0, .85, z, 7.4, 1.0, 5.2, C.wood);
     box(0, 1.42, z, 7.8, .16, 5.6, C.gold);
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {
-      const x = -2.7 + i * 1.8, zz = z - 1.15 + j * 2.3;
-      quad([x - .78, 1.53, zz - .55], [x + .78, 1.53, zz - .55], [x + .78, 1.53, zz + .55], [x - .78, 1.53, zz + .55], C.banana, true);
-      const foods = [C.marigold, C.leafLight, C.jasmine, [.95, .4, .25]];
-      for (let k = 0; k < 4; k++) {
-        const fx = x - .45 + (k % 2) * .55, fz = zz - .25 + Math.floor(k / 2) * .48;
-        cylinder(fx, 1.6, fz, .16, .1, C.ivory, 8);
-        sphere(fx, 1.68, fz, .1, foods[k], 5, 4);
-      }
+    // A table dressed in flowers rather than plated courses.
+    for (const sz of [-1.75, 1.75]) {
+      garland(-3.55, 1.57, z + sz, 3.55, 1.57, z + sz, 26, .06, .09);
     }
-    for (let i = 0; i < 13; i++) sphere(-3.3 + i * .55, 1.54, z, .1, i % 2 ? C.marigold : C.saffron, 4, 3);
+    garland(-3.55, 1.57, z, 0, 1.51, z, 20, .2, .1, C.marigold, C.saffron);
+    garland(0, 1.51, z, 3.55, 1.57, z, 20, .2, .1, C.marigold, C.saffron);
+    for (const bx of [-2.35, 0, 2.35]) {
+      cylinder(bx, 1.62, z, .28, .2, C.brass, 10);
+      for (let k = 0; k < 7; k++) {
+        const a = k * Math.PI * 2 / 7;
+        sphere(bx + Math.cos(a) * .21, 1.83 + (k % 2) * .06, z + Math.sin(a) * .21, .13, k % 2 ? C.jasmine : C.marigold, 5, 4);
+      }
+      sphere(bx, 1.94, z, .12, bx ? C.rose : C.silk, 5, 4);
+    }
     for (const sx of [-3.7, 3.7]) for (const sz of [-1.7, 0, 1.7]) {
       cylinder(sx, .44, z + sz, .42, .14, C.wood, 9);
       cylinder(sx, .22, z + sz, .3, .34, C.stoneDark, 7);
@@ -502,6 +540,8 @@
     box(6.6, 1.0, z + 2.2, .9, 1.8, .9, C.stoneDark);
     flowerBed(-6.4, z - 2.2, 1.4);
     flowerBed(6.4, z + 2.2, 1.4);
+    banana(-7.2, z + .6, .9);
+    banana(7.2, z - .8, .95);
   }
   function shrine(z = -94) {
     box(0, 3.05, z - .55, 6.4, 6.3, .5, C.stoneDark);
@@ -509,7 +549,7 @@
     for (const sx of [-1, 1]) {
       box(sx * 3.05, 3.3, z, .3, 7.2, .55, C.goldDark);
       box(sx * 3.05, 6.75, z, .5, .3, .75, C.gold);
-      lamp(sx * 2.35, z + .4, .9);
+      kalasham(sx * 2.35, .0, z + .55, .52);
       kalasham(sx * 2.6, 6.9, z, .75);
     }
     box(0, 6.85, z - .2, 6.6, .34, .9, C.gold);
@@ -534,6 +574,12 @@
     for (let i = 0; i < 6; i++) {
       const a = i * 1.7;
       sphere(-4 + Math.cos(a) * 5.5, .06, z - 2 + Math.sin(a) * 3.4, .1, C.marigold, 4, 3);
+    }
+    // Lotuses and drifting petals keep the water alive around the lamps.
+    for (const lx of [-7.2, -4.5, 4.5, 7.2]) for (const lz of [z - 5, z + 5]) lotus(lx, lz, .85 + ((Math.abs(lx) + Math.abs(lz)) % 3) * .1);
+    for (let i = 0; i < 22; i++) {
+      const px = -8 + ((i * 3.7) % 16), pz = z - 5.6 + ((i * 5.3) % 11.2);
+      sphere(px, .05, pz, .07, i % 3 ? C.marigold : C.rose, 4, 3);
     }
     for (const sx of [-1, 1]) { palm(sx * 10.5, z - 3.5, 1.05); banana(sx * 7.2, z - 5.5, 1); }
     flowerBed(-8.2, z + 5.8, 1.5);
@@ -691,35 +737,40 @@
     garland(-2.6, 4.7, -35.4, 0, 4.35, -35.4, 10, .3, .08);
     garland(0, 4.35, -35.4, 2.6, 4.7, -35.4, 10, .3, .08);
 
-    // Courtyard muggulu and rows of brass deepams.
+    // Courtyard muggulu, scattered petals and flower-lined edges.
     rangoli(0, -44.8, 1.45);
     for (let z = -43; z >= -80; z -= 4.8) {
-      lamp(-5.1, z, 1);
-      lamp(5.1, z, 1);
+      petals(-4.4, z, .8, z % 3 ? C.rose : C.marigold, 4);
+      petals(4.4, z - 1.6, .8, z % 3 ? C.jasmine : C.saffron, 4);
       if (z < -60) { flowerBed(-6.2, z + 2.2, 1.15); flowerBed(6.2, z - 2.2, 1.15); }
     }
+    floralArch(-45.6);
+    floralArch(-79.2);
 
-    // Mango, coconut and banana trees frame the whole courtyard.
-    mangoTree(-7.6, -46, 1.1);
-    mangoTree(8.0, -49, 1.25);
-    mangoTree(-8.9, -57, 1.0);
-    mangoTree(7.2, -60, 1.15);
-    mangoTree(-7.0, -70, 1.05);
-    mangoTree(8.6, -73, 1.2);
-    mangoTree(-8.5, -81, 1.0);
-    mangoTree(8.0, -84, 1.1);
-    mangoTree(-10.5, 8, 1.25);
-    mangoTree(11.5, 14, 1.35);
-    mangoTree(12.5, -4, 1.2);
-    palm(-11.5, -52, 1.05);
-    palm(11.8, -57, 1.15);
-    palm(-11.5, -67, 1.1);
-    palm(11.5, -71, 1.2);
-    palm(-10.5, -86, 1.0);
-    palm(10.8, -89, 1.1);
-    palm(-13.5, 2, 1.2);
-    palm(14, -12, 1.25);
-    for (const [x, z, s] of [[-4.6, -44, .9], [4.6, -45, .95], [-4.8, -62, .9], [4.8, -66, 1], [-4.9, -80, .9], [4.9, -82, .95], [-6.4, -98, 1], [6.4, -100, 1]]) banana(x, z, s);
+    // Coconut palms and plantain groves frame the whole courtyard.
+    const palms = [
+      [-11.5, -52, 1.05], [11.8, -57, 1.15], [-11.5, -67, 1.1], [11.5, -71, 1.2],
+      [-10.5, -86, 1.0], [10.8, -89, 1.1], [-13.5, 2, 1.2], [14, -12, 1.25],
+      [-14.5, -24, 1.1], [14.5, -32, 1.15], [-14, -44, 1.05], [14.5, -48, 1.0],
+      [-13.5, -76, 1.1], [13.5, -82, 1.0], [-14, -98, 1.05], [14, -102, 1.1]
+    ];
+    palms.forEach(([x, z, s]) => palm(x, z, s));
+    const bananas = [
+      [-4.6, -44, .9], [4.6, -45, .95], [-4.8, -62, .9], [4.8, -66, 1],
+      [-4.9, -80, .9], [4.9, -82, .95], [-6.4, -98, 1], [6.4, -100, 1],
+      [-8.3, -48, 1.05], [8.4, -56, 1.0], [-8.6, -64, 1.05], [8.2, -74, 1.0],
+      [-8.4, -88, .95], [8.6, -92, 1.0], [11, -44, .95], [-11.6, -40, .9],
+      [-10.8, 6, 1.05], [10.5, 4, 1.0], [-9.8, 18, 1.1], [9.6, 20, 1.0]
+    ];
+    bananas.forEach(([x, z, s]) => banana(x, z, s));
+
+    // A dense plantain-and-coconut grove frames the entrance and the gopuram.
+    for (const [x, z, s] of [
+      [-7.8, 22, 1.1], [8.2, 24, 1.05], [-8.6, 14, 1.15], [8.4, 12, 1.1],
+      [-7.4, 4, 1.0], [7.6, 2, 1.05], [-8.2, -6, 1.1], [8.4, -8, 1.05],
+      [-10.2, -17, 1.15], [10.4, -19, 1.1], [-12.4, 26, 1.05], [12.6, 28, 1.1]
+    ]) banana(x, z, s);
+    for (const [x, z, s] of [[-12, -2, 1.15], [12.5, 8, 1.2], [-11.5, 18, 1.1], [13, 22, 1.15], [-13, -20, 1.1], [13.5, -20, 1.05]]) palm(x, z, s);
 
     // Strings of warm bulbs and marigold swags over the courtyard.
     for (let z = -47; z >= -79; z -= 8) {
@@ -747,15 +798,15 @@
     people();
     djStage(0, -124.4);
 
-    // Distant tree line closes the horizon behind the tank.
-    for (let i = 0; i < 15; i++) {
-      const x = -21 + i * 3;
-      sphere(x, 2.6 + (i % 4) * 1.1, -132 - (i % 3) * 3, 2.6 + (i % 3) * .5, i % 2 ? C.leafDark : [.10, .26, .16], 6, 4);
-      if (i % 2) sphere(x + 1, 5.2 + (i % 3) * .7, -136, 2.1, C.leafDark, 6, 4);
+    // A coconut-and-plantain skyline closes the horizon behind the tank.
+    for (let i = 0; i < 18; i++) {
+      const x = -24 + i * 2.85;
+      if (i % 3 === 1) banana(x, -131 - (i % 4) * 2, 1.45 + (i % 3) * .22);
+      else palm(x, -133 - (i % 3) * 2.5, 1.18 + (i % 4) * .16);
     }
-    for (let z = -20; z > -100; z -= 12) {
-      sphere(-16, 3.4, z, 2.4, C.leafDark, 6, 4);
-      sphere(16, 3.7, z - 5, 2.5, C.leafDark, 6, 4);
+    for (let z = -20; z > -100; z -= 14) {
+      palm(-16, z, 1.05);
+      banana(16, z - 7, 1.1);
     }
 
     // Floating lanterns above the opening approach.

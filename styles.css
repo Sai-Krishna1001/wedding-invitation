@@ -297,7 +297,7 @@ body.is-scrolled .scroll-cue, body.is-scrolled .hero-side { opacity: 0; transfor
 .dock-extras:empty { display: none; }
 .dock-actions { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; }
 .scene-dock .muggulu, .scene-dock .story-strip, .scene-dock .card-row,
-.scene-dock .venue-model, .scene-dock .dish-list, .scene-dock .demo-form,
+.scene-dock .venue-model, .scene-dock .flower-list, .scene-dock .demo-form,
 .scene-dock .wick-row, .scene-dock .finale-lamps, .scene-dock .counter { margin-top: 0; }
 .scene-dock .demo-form { width: min(560px, 100%); }
 .dock-button {
@@ -398,8 +398,8 @@ body.is-scrolled .scroll-cue, body.is-scrolled .hero-side { opacity: 0; transfor
 }
 .venue-controls button:hover { background: var(--gold); color: #241006; }
 
-.dish-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 15px; }
-.dish-chip {
+.flower-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 15px; }
+.flower-chip {
   padding: 7px 11px; border-radius: 999px; border: 1px solid #eec47c40;
   background: #ffffff06; color: #f1ddb7; font: 500 10px var(--sans); letter-spacing: .03em;
   animation: rise .45s var(--ease) both;
@@ -625,7 +625,7 @@ body.is-scrolled .scroll-cue, body.is-scrolled .hero-side { opacity: 0; transfor
   }
   .scene-dock.is-hidden { transform: translateY(18px); }
   .dock-actions { gap: 10px; }
-  .muggulu, .story-strip, .card-row, .venue-model, .dish-list, .demo-form, .wick-row, .finale-lamps { margin-top: 0; }
+  .muggulu, .story-strip, .card-row, .venue-model, .flower-list, .demo-form, .wick-row, .finale-lamps { margin-top: 0; }
   .event-card { height: 64px; }
   .venue-model { height: 62px; }
   .demo-form { gap: 6px; }
