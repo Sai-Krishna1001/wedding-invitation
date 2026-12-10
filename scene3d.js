@@ -31,8 +31,8 @@
     uniform vec3 uFogColor;
     uniform vec3 uFlash;
     uniform vec3 uEye;
-    uniform vec3 uLightPos[7];
-    uniform vec3 uLightColor[7];
+    uniform vec3 uLightPos[9];
+    uniform vec3 uLightColor[9];
     varying vec3 vNormal;
     varying vec3 vColor;
     varying vec3 vWorld;
@@ -41,7 +41,7 @@
       float diff = max(dot(n, normalize(uSunDir)), 0.0);
       float sky = max(n.y, 0.0);
       vec3 light = uAmbient + uKeyColor * diff + vec3(0.16, 0.14, 0.20) * sky * 0.55;
-      for (int i = 0; i < 7; i++) {
+      for (int i = 0; i < 9; i++) {
         vec3 d = uLightPos[i] - vWorld;
         float att = 24.0 / (1.0 + dot(d, d) * 1.35);
         float lam = max(dot(n, normalize(d)), 0.0) * 0.8 + 0.2;
@@ -89,7 +89,9 @@
     leaf: [.16, .40, .18], leafDark: [.075, .23, .11], leafLight: [.30, .56, .25],
     banana: [.24, .53, .21], bark: [.27, .19, .12], trunk: [.35, .25, .17],
     water: [.03, .10, .15], flame: [1.0, .61, .17], flameHot: [1.0, .87, .56],
-    wood: [.30, .17, .10]
+    wood: [.30, .17, .10], skin: [.62, .42, .29], skinDeep: [.43, .26, .17],
+    hair: [.075, .048, .038], white: [.95, .93, .88], rose: [.86, .32, .38],
+    cyan: [.30, .72, .92], violet: [.66, .32, .86]
   };
   const pushVertex = (p, n, color) => { positions.push(p[0], p[1], p[2]); normals.push(n[0], n[1], n[2]); colors.push(color[0], color[1], color[2]); };
   function normalOf(a, b, c) {
@@ -309,6 +311,84 @@
     box(x, 1.82, z + .1, 1.16 * s, 1.02 * s, .02, C.wine);
     sphere(x, 1.18, z + .09, .1, C.marigold, 5, 4);
   }
+  /* --------------------------------------------------------------- people */
+  function person(x, z, o = {}) {
+    const s = o.s ?? 1;
+    const base = o.base ?? 0;
+    const face = o.face ?? 0;
+    const cos = Math.cos(face), sin = Math.sin(face);
+    const wx = (dx, dz) => x + (dx * cos + dz * sin) * s;
+    const wz = (dx, dz) => z + (-dx * sin + dz * cos) * s;
+    const gy = v => base + v * s;
+    const skin = o.skin ?? C.skin;
+    const hair = o.hair ?? C.hair;
+    const top = o.top ?? C.silk;
+    const bottom = o.bottom ?? C.wine;
+    const accent = o.accent ?? C.gold;
+    const female = Boolean(o.female);
+    const armsUp = Boolean(o.armsUp);
+    const seated = Boolean(o.seated);
+    const drop = seated ? .34 : 0;
+
+    if (!seated) for (const side of [-1, 1]) {
+      box(wx(side * .105, .06), gy(.06), wz(side * .105, .06), .13 * s, .1 * s, .27 * s, o.shoe ?? C.stoneDark);
+    }
+    if (!seated) {
+      if (female) {
+        cylinder(wx(0, 0), gy(.5), wz(0, 0), .3 * s, .96 * s, bottom, 10);
+        cylinder(wx(0, 0), gy(.075), wz(0, 0), .31 * s, .07 * s, accent, 10);
+        box(wx(0, .305), gy(.48), wz(0, .305), .17 * s, .72 * s, .025 * s, accent);
+      } else {
+        cylinder(wx(0, 0), gy(.48), wz(0, 0), .24 * s, .9 * s, bottom, 10);
+        cylinder(wx(0, 0), gy(.08), wz(0, 0), .25 * s, .06 * s, accent, 10);
+      }
+    } else {
+      cylinder(wx(0, .08), gy(.33), wz(0, .08), .3 * s, .46 * s, bottom, 10);
+      cylinder(wx(0, .08), gy(.12), wz(0, .08), .31 * s, .06 * s, accent, 10);
+    }
+    cylinder(wx(0, 0), gy(1.17 - drop), wz(0, 0), .225 * s, .58 * s, top, 10);
+    cylinder(wx(0, 0), gy(.9 - drop), wz(0, 0), .235 * s, .06 * s, accent, 10);
+    if (o.sash) box(wx(0, .205), gy(1.18 - drop), wz(0, .205), .34 * s, .12 * s, .03 * s, accent);
+
+    for (const side of [-1, 1]) {
+      const dx = side * .275, dz = o.armsForward ? .1 : 0;
+      const center = (armsUp ? 1.29 : 1.02) - drop;
+      const hand = (armsUp ? 1.57 : .74) - drop;
+      cylinder(wx(dx, dz), gy(center), wz(dx, dz), .058 * s, .5 * s, (female || o.bareArms) ? skin : top, 6);
+      sphere(wx(dx, dz), gy(hand), wz(dx, dz), .062 * s, skin, 5, 4);
+      if (female) cylinder(wx(dx, dz), gy(.83 - drop), wz(dx, dz), .066 * s, .045 * s, accent, 6);
+    }
+
+    cylinder(wx(0, 0), gy(1.49 - drop), wz(0, 0), .062 * s, .15 * s, skin, 6);
+    sphere(wx(0, 0), gy(1.66 - drop), wz(0, 0), .155 * s, skin, 8, 6);
+    if (female) {
+      sphere(wx(0, -.03), gy(1.705 - drop), wz(0, -.03), .17 * s, hair, 8, 5);
+      sphere(wx(0, -.14), gy(1.56 - drop), wz(0, -.14), .11 * s, hair, 6, 4);
+      cylinder(wx(0, -.17), gy(1.34 - drop), wz(0, -.17), .045 * s, .48 * s, hair, 6);
+      box(wx(0, -.14), gy(1.62 - drop), wz(0, -.14), .36 * s, .34 * s, .025 * s, accent);
+    } else {
+      sphere(wx(0, -.02), gy(1.72 - drop), wz(0, -.02), .16 * s, hair, 8, 5);
+      if (o.turban) {
+        const tc = o.turbanColor ?? C.maroon;
+        cylinder(wx(0, 0), gy(1.83 - drop), wz(0, 0), .17 * s, .11 * s, tc, 8);
+        sphere(wx(0, 0), gy(1.9 - drop), wz(0, 0), .1 * s, tc, 6, 4);
+        sphere(wx(0, .145), gy(1.86 - drop), wz(0, .145), .035 * s, accent, 5, 4);
+      }
+    }
+    if (o.jewelry) {
+      for (let k = -2; k <= 2; k++) sphere(wx(k * .045, .17), gy(1.43 - drop), wz(k * .045, .17), .018 * s, accent, 4, 3);
+      for (const side of [-1, 1]) sphere(wx(side * .14, .02), gy(1.6 - drop), wz(side * .14, .02), .025 * s, accent, 4, 3);
+      sphere(wx(0, .145), gy(1.78 - drop), wz(0, .145), .027 * s, accent, 4, 3);
+    }
+    if (o.garland) {
+      for (let k = -3; k <= 3; k++) sphere(wx(k * .04, .19), gy(1.35 - drop), wz(k * .04, .19), .024 * s, C.jasmine, 4, 3);
+    }
+    if (o.headphones) {
+      for (const side of [-1, 1]) sphere(wx(side * .16, 0), gy(1.68 - drop), wz(side * .16, 0), .055 * s, C.charcoal, 5, 4);
+      box(wx(0, 0), gy(1.8 - drop), wz(0, 0), .3 * s, .035 * s, .035 * s, C.charcoal);
+    }
+  }
+
   /* -------------------------------------------------------------- structures */
   function gopuram(z = -10) {
     box(0, .45, z, 10.4, .9, 7.2, C.stoneDark);
@@ -459,6 +539,121 @@
     flowerBed(-8.2, z + 5.8, 1.5);
     flowerBed(8.2, z + 5.8, 1.5);
   }
+  function djStage(x = 0, z = -124.4) {
+    const deck = 1.08;
+    box(x, .5, z, 14, 1, 7, C.charcoal);
+    box(x, 1.03, z, 14.4, .1, 7.4, C.goldDark);
+    box(x, 1.09, z + 3.55, 13.6, .07, .12, C.gold);
+    for (let i = 0; i < 7; i++) box(x - 5.4 + i * 1.8, 1.08, z + 3.62, .8, .06, .1, i % 2 ? C.flame : C.rose);
+    for (let i = 0; i < 2; i++) box(x, .26 + i * .3, z + 3.8 + i * .3, 5 - i * .8, .28, .6, C.stoneDark);
+
+    box(x, 3.5, z - 2.95, 11.6, 4.9, .34, C.charcoal);
+    box(x, 5.96, z - 2.7, 11.9, .2, .5, C.goldDark);
+    const leds = [C.silk, C.gold, C.leafLight, C.flame, C.cyan, C.violet, C.rose, C.marigold];
+    for (let row = 0; row < 4; row++) for (let col = 0; col < 7; col++) {
+      box(x - 4.8 + col * 1.6, 1.85 + row * 1.08, z - 2.74, 1.4, .82, .06, leds[(row * 7 + col) % leds.length]);
+    }
+
+    box(x, 1.62, z + 1.75, 4.9, 1.12, 1.3, C.wood);
+    box(x, 2.22, z + 1.75, 5.25, .13, 1.5, C.goldDark);
+    for (const sx of [-1, 1]) {
+      cylinder(x + sx * 1.2, 2.32, z + 1.7, .49, .1, C.charcoal, 12);
+      cylinder(x + sx * 1.2, 2.39, z + 1.7, .37, .03, C.gold, 12);
+      sphere(x + sx * 1.2, 2.43, z + 1.7, .045, C.flame, 5, 4);
+    }
+    box(x, 2.39, z + 1.68, .55, .14, .55, C.stoneDark);
+    for (let i = 0; i < 3; i++) box(x - .2 + i * .2, 2.48, z + 1.68, .05, .06, .1, C.flameHot);
+
+    for (const sx of [-1, 1]) {
+      for (let k = 0; k < 3; k++) {
+        const sy = 1.8 + k * 1.08;
+        box(x + sx * 4.75, sy, z + 1.15, 1.55, .98, 1.15, C.charcoal);
+        cylinder(x + sx * 4.75, sy, z + 1.76, .35, .06, C.stoneDark, 10);
+        cylinder(x + sx * 4.75, sy, z + 1.8, .18, .04, C.gold, 10);
+      }
+    }
+
+    for (const sx of [-1, 1]) {
+      cylinder(x + sx * 5.7, 4.55, z - .5, .09, 7, C.goldDark, 6);
+      cylinder(x + sx * 5.7, 7.9, z - .5, .13, .16, C.gold, 6);
+    }
+    box(x, 8, z - .5, 11.7, .2, .2, C.goldDark);
+    const beams = [C.flameHot, C.marigold, C.cyan, C.violet, C.jasmine];
+    for (let i = 0; i < 5; i++) {
+      const lx = x - 4.5 + i * 2.25;
+      const lc = beams[i];
+      cylinder(lx, 7.55, z - .38, .18, .26, C.charcoal, 8);
+      sphere(lx, 7.33, z - .38, .17, lc, 6, 4);
+      const spread = (i - 2) * .7;
+      quad([lx - .09, 7.2, z - .3], [lx + .09, 7.2, z - .3], [lx + spread + .4, 1.1, z + 3], [lx + spread - .4, 1.1, z + 3], lc, true);
+    }
+
+    person(x, z + .55, {
+      base: deck, s: .98, face: 0, top: C.charcoal, bottom: C.charcoal,
+      accent: C.flame, armsUp: true, headphones: true, skin: C.skinDeep
+    });
+    const dancers = [
+      [-4.6, 2.0, 1], [-3.4, 2.8, 0], [-2.6, 2.1, 1], [3.2, 2.2, 0],
+      [4.4, 2.8, 1], [5.2, 2.0, 0], [-1.2, 2.9, 1], [1.5, 2.6, 0], [.1, 2.2, 1]
+    ];
+    const tops = [C.rose, C.leafLight, C.marigold, C.cyan, C.silk, C.cream];
+    const bottoms = [C.wine, C.maroon, C.stoneDark, C.leaf, C.silk];
+    dancers.forEach(([dx, dz, up], i) => {
+      person(x + dx, z + dz + .55, {
+        base: deck, s: .84 + (i % 3) * .045, face: i % 2 ? .28 : -.24,
+        female: i % 2 === 0, top: tops[i % tops.length], bottom: bottoms[i % bottoms.length],
+        accent: i % 3 === 0 ? C.jasmine : C.gold, armsUp: Boolean(up),
+        jewelry: i % 3 === 0, garland: i % 5 === 0
+      });
+    });
+    for (let i = 0; i < 30; i++) {
+      const cx = x + Math.sin(i * 2.1) * 6.2;
+      const cy = 1.8 + ((i * .37) % 1) * 4.8;
+      const cz = z + 1.4 + Math.cos(i * 1.7) * 2.8;
+      sphere(cx, cy, cz, .035 + (i % 3) * .012, i % 2 ? C.marigold : C.flameHot, 4, 3);
+    }
+    flowerBed(x - 6.4, z + 4.2, 1.4, C.rose);
+    flowerBed(x + 6.4, z + 4.2, 1.4, C.marigold);
+  }
+
+  function people() {
+    person(-1.06, -70.2, {
+      s: 1.02, face: .08, female: true, top: C.silk, bottom: C.maroon,
+      accent: C.gold, jewelry: true, garland: true, sash: true
+    });
+    person(1.06, -70.2, {
+      s: 1.05, face: -.08, top: C.cream, bottom: C.ivory, accent: C.gold,
+      sash: true, turban: true, turbanColor: C.maroon, garland: true
+    });
+    person(-2.4, -71.5, { s: .92, face: .4, female: true, top: C.saffron, bottom: C.wine, accent: C.gold, jewelry: true });
+    person(2.4, -71.5, { s: .95, face: -.4, top: C.ivory, bottom: C.ivory, accent: C.gold, sash: true });
+    person(-2.35, -68.6, { s: .52, face: .35, top: C.cream, bottom: C.maroon, accent: C.gold, sash: true });
+
+    person(-4.2, -23.6, { s: .92, face: Math.PI / 2, top: C.cream, bottom: C.ivory, accent: C.gold, sash: true });
+    person(4.2, -25.2, { s: .9, face: -Math.PI / 2, female: true, top: C.rose, bottom: C.wine, jewelry: true });
+    person(-4.2, -30.4, { s: .94, face: Math.PI / 2, top: C.marigold, bottom: C.cream, accent: C.gold });
+    person(4.2, -32.2, { s: .88, face: -Math.PI / 2, female: true, top: C.cyan, bottom: C.maroon, jewelry: true });
+    person(-4.2, -37.2, { s: .9, face: Math.PI / 2, female: true, top: C.leafLight, bottom: C.silk, jewelry: true });
+    person(4.2, -38.4, { s: .93, face: -Math.PI / 2, top: C.silk, bottom: C.charcoal, accent: C.gold, sash: true });
+
+    person(-4.6, -47.8, { s: .9, face: Math.PI / 2, female: true, top: C.marigold, bottom: C.wine, jewelry: true });
+    person(-3.8, -50.6, { s: .86, face: Math.PI / 2, top: C.cream, bottom: C.ivory, sash: true });
+    person(4.5, -49.4, { s: .92, face: -Math.PI / 2, female: true, top: C.rose, bottom: C.maroon, jewelry: true });
+    person(4, -55.8, { s: .88, face: -Math.PI / 2, top: C.leafLight, bottom: C.cream });
+    person(-4.3, -58.8, { s: .9, face: Math.PI / 2, female: true, top: C.cyan, bottom: C.silk, jewelry: true });
+    person(3.5, -63.4, { s: .87, face: -Math.PI / 2, top: C.saffron, bottom: C.wine, sash: true });
+
+    person(-4.55, -84.3, { s: .86, seated: true, face: Math.PI / 2, top: C.cream, bottom: C.ivory, sash: true });
+    person(-4.55, -87.7, { s: .84, seated: true, face: Math.PI / 2, female: true, top: C.marigold, bottom: C.wine, jewelry: true });
+    person(4.55, -84.3, { s: .86, seated: true, face: -Math.PI / 2, female: true, top: C.rose, bottom: C.maroon, jewelry: true });
+    person(4.55, -87.7, { s: .84, seated: true, face: -Math.PI / 2, top: C.leafLight, bottom: C.cream });
+
+    person(-3.4, -94.6, { s: .9, face: .35, female: true, top: C.saffron, bottom: C.silk, jewelry: true });
+    person(3.6, -95.2, { s: .92, face: -.35, top: C.ivory, bottom: C.ivory, accent: C.gold, sash: true });
+    person(-2.9, -109, { s: .88, face: .2, female: true, top: C.rose, bottom: C.wine, jewelry: true });
+    person(3.1, -109.6, { s: .9, face: -.2, top: C.cream, bottom: C.charcoal, accent: C.gold, sash: true });
+  }
+
   /* --------------------------------------------------------------- the world */
   function buildWorld() {
     box(0, -.35, -50, 34, .7, 196, C.stoneDark);
@@ -549,12 +744,14 @@
     feast(-86);
     shrine(-94);
     tank(-112);
+    people();
+    djStage(0, -124.4);
 
     // Distant tree line closes the horizon behind the tank.
     for (let i = 0; i < 15; i++) {
       const x = -21 + i * 3;
-      sphere(x, 2.6 + (i % 4) * 1.1, -128 - (i % 3) * 3, 2.6 + (i % 3) * .5, i % 2 ? C.leafDark : [.10, .26, .16], 6, 4);
-      if (i % 2) sphere(x + 1, 5.2 + (i % 3) * .7, -132, 2.1, C.leafDark, 6, 4);
+      sphere(x, 2.6 + (i % 4) * 1.1, -132 - (i % 3) * 3, 2.6 + (i % 3) * .5, i % 2 ? C.leafDark : [.10, .26, .16], 6, 4);
+      if (i % 2) sphere(x + 1, 5.2 + (i % 3) * .7, -136, 2.1, C.leafDark, 6, 4);
     }
     for (let z = -20; z > -100; z -= 12) {
       sphere(-16, 3.4, z, 2.4, C.leafDark, 6, 4);
@@ -719,8 +916,8 @@
     { eye: [7.5, 15, -56], look: [0, .5, -88], fov: 54, roll: 3 },          // 9 · venue crane
     { eye: [0, 6.4, -79.5], look: [0, 1.4, -86.5], fov: 44, roll: 0 },      // 10 · feast
     { eye: [4.6, 2.8, -88], look: [0, 2.9, -94.2], fov: 47, roll: -1.2 },   // 11 · reply
-    { eye: [7.6, 6.2, -99.5], look: [0, .9, -112.5], fov: 54, roll: 1.2 },   // 12 · blessings
-    { eye: [3.2, 8.6, -100], look: [-1, .4, -117], fov: 56, roll: -1.5 }     // 13 · finale
+    { eye: [7.8, 6.4, -98.5], look: [0, 1.4, -115], fov: 55, roll: 1.2 },    // 12 · blessings
+    { eye: [4.4, 7.4, -97.6], look: [-.6, 1.6, -119], fov: 60, roll: -1.2 }  // 13 · finale
   ];
   const themes = [
     'radial-gradient(120% 90% at 78% 6%, #ffd39a 0%, #ef9a63 16%, #a34554 43%, #3a1733 74%, #120814 100%)',
@@ -735,10 +932,12 @@
     { p: [0, 1.5, -72], c: [1.0, .44, .12], k: 1.3 },
     { p: [0, 1.5, -86], c: [1.0, .56, .22], k: .9 },
     { p: [0, 2.9, -94], c: [1.0, .60, .24], k: 1.0 },
-    { p: [0, 1.6, -108], c: [1.0, .56, .22], k: 1.25 }
+    { p: [0, 1.6, -108], c: [1.0, .56, .22], k: 1.25 },
+    { p: [0, 6.6, -124.2], c: [1.0, .3, .72], k: 0 },
+    { p: [0, 1.5, -121.4], c: [.35, .72, 1.0], k: 0 }
   ];
-  const lightPos = new Float32Array(21);
-  const lightCol = new Float32Array(21);
+  const lightPos = new Float32Array(27);
+  const lightCol = new Float32Array(27);
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let progress = 0, smoothed = 0, lastTime = 0, lastTheme = -1, flash = 0, nightValue = -1;
   let pointerX = 0, pointerY = 0, targetX = 0, targetY = 0;
@@ -829,6 +1028,25 @@
       lightCol[i * 3] = light.c[0] * light.k * flicker;
       lightCol[i * 3 + 1] = light.c[1] * light.k * flicker;
       lightCol[i * 3 + 2] = light.c[2] * light.k * flicker;
+    }
+
+    const djGlow = clamp((smoothed - 11.2) / 1.8, 0, 1);
+    if (djGlow > 0) {
+      const pulse = .72 + .28 * Math.sin(time * 6.4);
+      const hue = .5 + .5 * Math.sin(time * .75);
+      const danceLights = [
+        mix3([1, .2, .62], [.24, .7, 1], hue),
+        mix3([1, .68, .18], [.7, .3, 1], 1 - hue)
+      ];
+      for (let k = 0; k < 2; k++) {
+        const i = 7 + k, c = danceLights[k];
+        lightPos[i * 3] = lightData[i].p[0] + Math.sin(time * 1.7 + k * 2) * .6;
+        lightPos[i * 3 + 1] = lightData[i].p[1] + Math.sin(time * 1.1 + k) * .3;
+        lightPos[i * 3 + 2] = lightData[i].p[2];
+        lightCol[i * 3] = c[0] * djGlow * 1.7 * pulse;
+        lightCol[i * 3 + 1] = c[1] * djGlow * 1.7 * pulse;
+        lightCol[i * 3 + 2] = c[2] * djGlow * 1.7 * pulse;
+      }
     }
 
     const projection = perspective(fov, width / height, .1, 220);

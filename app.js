@@ -11,7 +11,7 @@ const chapters = [
   {title:"The Feast", telugu:"విందు", label:"Come hungry", eyebrow:"A meal made for sharing", text:"Pulihora, gutti vankaya, gongura pachadi and payasam, served on a banana leaf with people we love. Help us serve the first few dishes.", action:"Serve the next dish", kind:"feast"},
   {title:"Your Reply", telugu:"మీ జవాబు", label:"Save your place", eyebrow:"We hope you can join us", text:"Let us know if you can make it. This prototype keeps your reply in this browser only; it is not connected to a guest list.", action:"Send a sample reply", kind:"rsvp"},
   {title:"Shower Your Blessings", telugu:"ఆశీర్వాదం", label:"A wish for the couple", eyebrow:"Leave a little light", text:"Send a blessing and watch another deepam join the temple tank. Your wishes stay in this browser during the demo.", action:"Send a blessing", kind:"blessings"},
-  {title:"A Thousand Lamps", telugu:"వెయ్యి దీపాలు", label:"Until we meet", eyebrow:"One light becomes many", text:"Thank you for walking with us. Light the first lamp and watch a wave of warmth travel across the courtyard.", action:"Light the first lamp", kind:"finale"}
+  {title:"A Thousand Lamps", telugu:"వెయ్యి దీపాలు", label:"Until we meet", eyebrow:"One light becomes many", text:"Thank you for walking with us. Light the first lamp and watch a wave of warmth travel across the courtyard. Beyond the tank, the DJ booth wakes and the sangeet carries on under the stars.", action:"Light the first lamp", kind:"finale"}
 ];
 const allChapters = [{title:'The Opening', telugu:'శుభలేఖ'}, ...chapters];
 const photos = [
@@ -23,9 +23,11 @@ const photos = [
 history.scrollRestoration = 'manual';
 const chaptersRoot = document.querySelector('#chapters');
 const nav = document.querySelector('#chapterNav');
-const card = document.querySelector('#chapterCard');
+const dock = document.querySelector('#sceneDock');
+const dockContext = document.querySelector('#dockContext');
 const dots = [];
 let activeChapter = -1;
+let soundOn = false;
 let mugguluCount = 0, wickCount = 0, servedCount = 0, rotation = 0, galleryIndex = 0, toastTimer;
 let blessingCount = Number(localStorage.getItem('vn-blessings') || 0);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -39,7 +41,7 @@ function makeExtras(kind) {
   if (kind === 'rsvp') return `<form class="demo-form" id="rsvpForm"><input name="name" placeholder="Your name" aria-label="Your name" autocomplete="name" required><select name="reply" aria-label="Attendance"><option value="yes">Joyfully accepts</option><option value="no">Sends regrets</option></select><button type="submit">Send sample reply</button><p class="form-note">Demo only · nothing is sent or stored on a server.</p></form>`;
   if (kind === 'blessings') return `<div class="counter" id="blessingCount">${blessingCount}</div><div class="bless-actions"><button type="button" id="blessingButton">+ Add a blessing</button><span class="form-note">blessings shared in this browser</span></div><div class="blessing-lamps" id="blessingLamps"></div>`;
   if (kind === 'wick') return `<div class="wick-row" aria-label="Deepams lit">${Array.from({length:5},(_,i)=>`<span class="wick ${i<wickCount?'lit':''}"></span>`).join('')}</div>`;
-  if (kind === 'finale') return `<div class="finale-lamps" id="finaleLamps">${Array.from({length:30},()=>'<i></i>').join('')}</div>`;
+  if (kind === 'finale') return `<div class="finale-lamps" id="finaleLamps">${Array.from({length:30},()=>'<i></i>').join('')}</div><button class="dock-button dj-toggle" id="djToggle" type="button" aria-pressed="${djOn}"><span class="dj-eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="djLabel">${djOn ? 'Pause the sangeet' : 'Play the sangeet'}</span></button>`;
   return '';
 }
 
@@ -80,20 +82,23 @@ function showChapter(index) {
     else dot.removeAttribute('aria-current');
   });
   if (index === 0) {
-    card.classList.add('is-hidden');
+    dock.classList.add('is-hidden');
+    dockContext.textContent = '';
+    stopDj();
+    updateDjButton();
     return;
   }
   const chapter = chapters[index - 1];
-  card.classList.remove('is-hidden');
-  card.classList.remove('swap');
-  void card.offsetWidth;
-  card.classList.add('swap');
-  document.querySelector('#cardIndex').innerHTML = `${String(index).padStart(2,'0')} <em>/ ${String(chapters.length).padStart(2,'0')}</em>`;
-  document.querySelector('#cardTelugu').textContent = chapter.telugu;
-  document.querySelector('#cardEyebrow').textContent = chapter.eyebrow;
-  document.querySelector('#cardTitle').textContent = chapter.title;
-  document.querySelector('#cardText').textContent = chapter.text;
-  document.querySelector('#cardExtras').innerHTML = makeExtras(chapter.kind);
+  const extras = makeExtras(chapter.kind);
+  const hasControls = Boolean(extras || chapter.action);
+  dock.classList.toggle('is-hidden', !hasControls);
+  if (hasControls) {
+    dock.classList.remove('swap');
+    void dock.offsetWidth;
+    dock.classList.add('swap');
+  }
+  dockContext.textContent = `Chapter ${index} of ${chapters.length}. ${chapter.title}. ${chapter.text}`;
+  document.querySelector('#cardExtras').innerHTML = extras;
   const action = chapter.action
     ? `<button class="pill-link small" type="button" data-action="${chapter.kind}" data-index="${index}"><span>${chapter.action}</span><b>↗</b></button>`
     : '';
@@ -104,6 +109,9 @@ function showChapter(index) {
   if (index >= 9 && index !== previous && Date.now() - lastStrike > 5000) {
     setTimeout(strike, 900);
   }
+  if (index >= chapters.length && soundOn) startDj();
+  else if (index < chapters.length) stopDj();
+  updateDjButton();
 }
 
 /* ----------------------------------------------------------------- scroll */
@@ -244,6 +252,7 @@ document.addEventListener('click', event => {
   const rotate = event.target.closest('[data-rotate]');
   if (rotate) rotateVenue(Number(rotate.dataset.rotate));
   if (event.target.closest('#blessingButton')) addBlessing();
+  if (event.target.closest('#djToggle')) toggleDj();
   const thumb = event.target.closest('[data-gallery]');
   if (thumb) openGallery(Number(thumb.dataset.gallery));
 });
@@ -283,52 +292,225 @@ function scheduleLightning() {
 setTimeout(scheduleLightning, 4200);
 
 /* ------------------------------------------------------------------- sound */
-let audioCtx = null, audioGain = null;
-function toggleAmbience(on) {
+let audioCtx = null, audioGain = null, djGain = null, djTimer = null, djStep = 0, djNextTime = 0;
+let djOn = false, noiseBuffer = null;
+const soundButton = document.querySelector('#soundToggle');
+
+function ensureAudio() {
+  if (audioCtx) return;
   const AudioCtor = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtor) return;
+  audioCtx = new AudioCtor();
+  audioGain = audioCtx.createGain();
+  audioGain.gain.value = 0;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 460;
+  filter.Q.value = .7;
+  filter.connect(audioGain);
+  audioGain.connect(audioCtx.destination);
+  [98, 146.83, 196].forEach((frequency, i) => {
+    const osc = audioCtx.createOscillator();
+    osc.type = i === 2 ? 'sine' : 'triangle';
+    osc.frequency.value = frequency;
+    const gain = audioCtx.createGain();
+    gain.gain.value = i === 2 ? .026 : .05;
+    osc.connect(gain);
+    gain.connect(filter);
+    osc.start();
+  });
+  const lfo = audioCtx.createOscillator();
+  lfo.frequency.value = .08;
+  const lfoGain = audioCtx.createGain();
+  lfoGain.gain.value = .012;
+  lfo.connect(lfoGain);
+  lfoGain.connect(audioGain.gain);
+  lfo.start();
+
+  // A separate, compressed bus keeps the sangeet beat tidy at the finale.
+  djGain = audioCtx.createGain();
+  djGain.gain.value = 0;
+  const compressor = audioCtx.createDynamicsCompressor();
+  compressor.threshold.value = -18;
+  compressor.knee.value = 24;
+  compressor.ratio.value = 6;
+  djGain.connect(compressor);
+  compressor.connect(audioCtx.destination);
+}
+
+function setSound(on, announce = true) {
+  ensureAudio();
   if (!audioCtx) {
-    audioCtx = new AudioCtor();
-    audioGain = audioCtx.createGain();
-    audioGain.gain.value = 0;
-    const filter = audioCtx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 460;
-    filter.Q.value = .7;
-    filter.connect(audioGain);
-    audioGain.connect(audioCtx.destination);
-    [98, 146.83, 196].forEach((frequency, i) => {
-      const osc = audioCtx.createOscillator();
-      osc.type = i === 2 ? 'sine' : 'triangle';
-      osc.frequency.value = frequency;
-      const gain = audioCtx.createGain();
-      gain.gain.value = i === 2 ? .026 : .05;
-      osc.connect(gain);
-      gain.connect(filter);
-      osc.start();
-    });
-    const lfo = audioCtx.createOscillator();
-    lfo.frequency.value = .08;
-    const lfoGain = audioCtx.createGain();
-    lfoGain.gain.value = .012;
-    lfo.connect(lfoGain);
-    lfoGain.connect(audioGain.gain);
-    lfo.start();
+    if (announce) showToast('This browser cannot play the invitation audio.');
+    return;
   }
+  soundOn = on;
   if (audioCtx.state === 'suspended') audioCtx.resume();
   const now = audioCtx.currentTime;
   audioGain.gain.cancelScheduledValues(now);
   audioGain.gain.setValueAtTime(audioGain.gain.value, now);
   audioGain.gain.linearRampToValueAtTime(on ? .05 : 0, now + 1.4);
-  if (on) showToast('A quiet courtyard ambience. Turn it off any time.');
+  soundButton.setAttribute('aria-pressed', String(on));
+  soundButton.querySelector('span:last-child').textContent = on ? 'Sound on' : 'Sound off';
+  if (!on) stopDj();
+  else if (activeChapter >= chapters.length) startDj();
+  updateDjButton();
+  if (announce) showToast(on ? 'A quiet courtyard ambience, with a sangeet at the end.' : 'Sound off.');
 }
-document.querySelector('#soundToggle').addEventListener('click', event => {
-  const button = event.currentTarget;
-  const enabled = button.getAttribute('aria-pressed') !== 'true';
-  button.setAttribute('aria-pressed', String(enabled));
-  button.querySelector('span:last-child').textContent = enabled ? 'Sound on' : 'Sound off';
-  toggleAmbience(enabled);
-});
+
+function getNoiseBuffer() {
+  if (noiseBuffer) return noiseBuffer;
+  const length = audioCtx.sampleRate * .4;
+  noiseBuffer = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
+  const data = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+  return noiseBuffer;
+}
+
+function playKick(time) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(148, time);
+  osc.frequency.exponentialRampToValueAtTime(42, time + .16);
+  gain.gain.setValueAtTime(.0001, time);
+  gain.gain.exponentialRampToValueAtTime(.8, time + .006);
+  gain.gain.exponentialRampToValueAtTime(.0001, time + .32);
+  osc.connect(gain);
+  gain.connect(djGain);
+  osc.start(time);
+  osc.stop(time + .36);
+}
+
+function playClap(time) {
+  const source = audioCtx.createBufferSource();
+  source.buffer = getNoiseBuffer();
+  const band = audioCtx.createBiquadFilter();
+  band.type = 'bandpass';
+  band.frequency.value = 1800;
+  band.Q.value = 1.1;
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(.0001, time);
+  gain.gain.exponentialRampToValueAtTime(.3, time + .005);
+  gain.gain.exponentialRampToValueAtTime(.0001, time + .18);
+  source.connect(band);
+  band.connect(gain);
+  gain.connect(djGain);
+  source.start(time);
+  source.stop(time + .2);
+}
+
+function playHat(time, accent = false) {
+  const source = audioCtx.createBufferSource();
+  source.buffer = getNoiseBuffer();
+  const high = audioCtx.createBiquadFilter();
+  high.type = 'highpass';
+  high.frequency.value = 7200;
+  const gain = audioCtx.createGain();
+  const peak = accent ? .1 : .055;
+  gain.gain.setValueAtTime(.0001, time);
+  gain.gain.exponentialRampToValueAtTime(peak, time + .004);
+  gain.gain.exponentialRampToValueAtTime(.0001, time + (accent ? .09 : .045));
+  source.connect(high);
+  high.connect(gain);
+  gain.connect(djGain);
+  source.start(time);
+  source.stop(time + .1);
+}
+
+function playTone(time, frequency, duration, peak, type = 'triangle') {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = frequency;
+  gain.gain.setValueAtTime(.0001, time);
+  gain.gain.exponentialRampToValueAtTime(peak, time + .02);
+  gain.gain.exponentialRampToValueAtTime(.0001, time + duration);
+  osc.connect(gain);
+  gain.connect(djGain);
+  osc.start(time);
+  osc.stop(time + duration + .04);
+}
+
+const djBass = [110, 110, 130.81, 98, 110, 146.83, 130.81, 98];
+const djMelody = [440, 523.25, 659.25, 587.33, 523.25, 440, 392, 523.25];
+
+function scheduleDj() {
+  if (!djOn || !audioCtx) return;
+  if (djNextTime < audioCtx.currentTime - .1) djNextTime = audioCtx.currentTime + .05;
+  const stepDuration = 60 / 104 / 4;
+  while (djNextTime < audioCtx.currentTime + .24) {
+    const step = djStep % 16;
+    if (step % 4 === 0) playKick(djNextTime);
+    if (step === 4 || step === 12) playClap(djNextTime);
+    if (step % 2 === 1) playHat(djNextTime, step % 4 === 3);
+    if (step === 0 || step === 6 || step === 8 || step === 14) {
+      playTone(djNextTime, djBass[(djStep >> 1) % djBass.length], .26, .2);
+    }
+    if (step === 2 || step === 7 || step === 10 || step === 15) {
+      playTone(djNextTime, djMelody[djStep % djMelody.length], .22, .045, 'sine');
+    }
+    djNextTime += stepDuration;
+    djStep++;
+  }
+}
+
+function startDj() {
+  if (djOn) return;
+  ensureAudio();
+  if (!audioCtx) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  djOn = true;
+  djStep = 0;
+  djNextTime = audioCtx.currentTime + .08;
+  const now = audioCtx.currentTime;
+  djGain.gain.cancelScheduledValues(now);
+  djGain.gain.setValueAtTime(djGain.gain.value, now);
+  djGain.gain.linearRampToValueAtTime(.2, now + .6);
+  clearInterval(djTimer);
+  djTimer = setInterval(scheduleDj, 60);
+  scheduleDj();
+  updateDjButton();
+}
+
+function stopDj() {
+  if (!djOn) {
+    updateDjButton();
+    return;
+  }
+  djOn = false;
+  clearInterval(djTimer);
+  djTimer = null;
+  if (audioCtx && djGain) {
+    const now = audioCtx.currentTime;
+    djGain.gain.cancelScheduledValues(now);
+    djGain.gain.setValueAtTime(djGain.gain.value, now);
+    djGain.gain.linearRampToValueAtTime(0, now + .3);
+  }
+  updateDjButton();
+}
+
+function updateDjButton() {
+  const button = document.querySelector('#djToggle');
+  if (!button) return;
+  button.setAttribute('aria-pressed', String(djOn));
+  const label = button.querySelector('#djLabel');
+  if (label) label.textContent = djOn ? 'Pause the sangeet' : 'Play the sangeet';
+}
+
+function toggleDj() {
+  if (djOn) {
+    stopDj();
+    showToast('The sangeet pauses. The lamps keep glowing.');
+    return;
+  }
+  if (!soundOn) setSound(true, false);
+  startDj();
+  if (djOn) showToast('The sangeet begins beyond the temple tank.');
+  else showToast('This browser cannot play the sangeet audio.');
+}
+
+soundButton.addEventListener('click', () => setSound(!soundOn));
 
 /* -------------------------------------------------------------------- init */
 const hashMatch = location.hash.match(/^#chapter-(\d+)$/);
