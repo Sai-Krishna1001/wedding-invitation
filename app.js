@@ -1,6 +1,6 @@
 const chapters = [
   {title:"The Gopuram", telugu:"గోపురం", label:"Arrival", eyebrow:"Arrival", text:"A white-and-gold gopuram rises above the mango groves. Lanterns sway, the first deepams are lit, and the invitation begins beneath an open Andhra sky.", action:"Step through the gate", kind:"next"},
-  {title:"The Threshold", telugu:"గడప", label:"Auspicious beginnings", eyebrow:"Auspicious beginnings", text:"At the doorway, a muggulu is drawn in rice flour and marigold. Add a little more colour to the pattern before the doors open.", action:"Draw the muggulu", kind:"kolam"},
+  {title:"The Threshold", telugu:"గడప", label:"Auspicious beginnings", eyebrow:"Auspicious beginnings", text:"At the doorway, a muggulu is drawn in rice flour and marigold. Add a little more colour to the pattern before the doors open.", action:"Draw the muggulu", kind:"muggulu"},
   {title:"The Pillar Hall", telugu:"స్తంభాల మండపం", label:"The welcome", eyebrow:"A gathering of families", text:"Carved granite, hanging brass lamps and strings of jasmine. Families gather under the pillared hall as the evening cools.", action:"", kind:""},
   {title:"The Invitation", telugu:"పిలుపు", label:"Our invitation", eyebrow:"Words carried with care", text:"On a card bordered in gold, two names are written with the blessings of everyone who raised them. We are so glad you are part of this story.", action:"", kind:""},
   {title:"With Our Families", telugu:"కుటుంబం", label:"Two families, one celebration", eyebrow:"With our families", text:"Aunties arrive with trays of turmeric and sweets, uncles arrive with blessings, and the courtyard fills with the sound of everyone we love.", action:"", kind:""},
@@ -26,12 +26,12 @@ const nav = document.querySelector('#chapterNav');
 const card = document.querySelector('#chapterCard');
 const dots = [];
 let activeChapter = -1;
-let kolamCount = 0, wickCount = 0, servedCount = 0, rotation = 0, galleryIndex = 0, toastTimer;
+let mugguluCount = 0, wickCount = 0, servedCount = 0, rotation = 0, galleryIndex = 0, toastTimer;
 let blessingCount = Number(localStorage.getItem('vn-blessings') || 0);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function makeExtras(kind) {
-  if (kind === 'kolam') return `<div class="muggulu" role="button" tabindex="0" aria-label="Add another dot to the muggulu">${Array.from({length:16}, (_,i)=>`<span class="muggulu-dot ${i<kolamCount?'lit':''}"></span>`).join('')}</div>`;
+  if (kind === 'muggulu') return `<div class="muggulu" role="button" tabindex="0" aria-label="Add another dot to the muggulu">${Array.from({length:16}, (_,i)=>`<span class="muggulu-dot ${i<mugguluCount?'lit':''}"></span>`).join('')}</div>`;
   if (kind === 'gallery') return `<div class="story-strip">${photos.map((photo,i)=>`<button class="story-thumb" data-gallery="${i}" aria-label="Open ${photo.alt}"><img src="${photo.src}" alt=""></button>`).join('')}</div>`;
   if (kind === 'cards') return `<div class="card-row">${['Haldi','Sangeet','Muhurtham'].map((name,i)=>`<button class="event-card" type="button" aria-label="Turn ${name} card"><span class="event-card-inner"><span class="event-face"><i>${String(i+1).padStart(2,'0')}</i>${name}</span><span class="event-face event-back">${['Turmeric blessings','Music and laughter','The sacred hour'][i]}</span></span></button>`).join('')}</div>`;
   if (kind === 'venue') return `<div class="venue-model" id="venueModel" aria-label="Rotating mandapam model"><span class="venue-tier"></span><span class="venue-tier"></span><span class="venue-tier"></span><b>కళ్యాణ మండపం</b></div><div class="venue-controls"><button type="button" data-rotate="-1" aria-label="Rotate left">←</button><button type="button" data-rotate="1" aria-label="Rotate right">→</button></div>`;
@@ -146,10 +146,10 @@ function showToast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
 }
-function advanceKolam() {
-  kolamCount = Math.min(16, kolamCount + 1);
-  document.querySelectorAll('.muggulu-dot').forEach((dot, i) => dot.classList.toggle('lit', i < kolamCount));
-  showToast(kolamCount === 16 ? 'Muggulu complete. Welcome in!' : 'A little more of the muggulu appears.');
+function advanceMuggulu() {
+  mugguluCount = Math.min(16, mugguluCount + 1);
+  document.querySelectorAll('.muggulu-dot').forEach((dot, i) => dot.classList.toggle('lit', i < mugguluCount));
+  showToast(mugguluCount === 16 ? 'Muggulu complete. Welcome in!' : 'A little more of the muggulu appears.');
 }
 function lightWick() {
   wickCount = Math.min(5, wickCount + 1);
@@ -217,7 +217,7 @@ document.addEventListener('click', event => {
   const action = event.target.closest('[data-action]');
   if (action) {
     const kind = action.dataset.action;
-    if (kind === 'kolam') advanceKolam();
+    if (kind === 'muggulu') advanceMuggulu();
     if (kind === 'wick') lightWick();
     if (kind === 'gallery') openGallery(0);
     if (kind === 'feast') serveDish();
@@ -238,7 +238,7 @@ document.addEventListener('click', event => {
     if (kind === 'next') goTo(Number(action.dataset.index) + 1);
   }
   const muggulu = event.target.closest('.muggulu');
-  if (muggulu) advanceKolam();
+  if (muggulu) advanceMuggulu();
   const flip = event.target.closest('.event-card');
   if (flip) flip.classList.toggle('flipped');
   const rotate = event.target.closest('[data-rotate]');
@@ -250,7 +250,7 @@ document.addEventListener('click', event => {
 document.addEventListener('keydown', event => {
   if ((event.key === 'Enter' || event.key === ' ') && event.target.classList?.contains('muggulu')) {
     event.preventDefault();
-    advanceKolam();
+    advanceMuggulu();
   }
 });
 document.addEventListener('submit', event => {
