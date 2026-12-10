@@ -67,8 +67,6 @@ Then open [http://localhost:4173](http://localhost:4173). Scroll to move the cam
 | `app.js` | Chapter copy, scroll-to-camera mapping, interactions, lightning scheduler, ambience. |
 | `scene3d.js` | Raw WebGL renderer, procedural world, textured invitation panels and camera path. |
 | `screenshots/` | Gallery frames captured from the current 3D scene. |
-| `prompts.md` | Reusable build prompts for each section of the journey. |
-| `pseudocode.md` | Language-independent scroll, camera and interaction logic. |
 
 ## Prototype notes
 
