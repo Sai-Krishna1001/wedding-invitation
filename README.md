@@ -22,7 +22,7 @@ Then open [http://localhost:4173](http://localhost:4173). Scroll to move the cam
 
 **Weather and light.** The scene moves from a warm late afternoon to a blue monsoon night. Seven warm point lights flicker over lamps and fires, while a CSS lightning overlay and a matching scene-wide flash punctuate the dark. The sky gains stars and the stage gradient shifts as the guest descends.
 
-**A modern invitation shell.** A glass chapter card, a slim chapter rail, a live progress bar and Fraunces / Manrope / Gurajada typography keep the page readable without covering the world. On phones the card becomes a bottom sheet and the rail moves under the header as a compact row of ticks.
+**A modern invitation shell.** A glass chapter card, a slim chapter rail, a live progress bar and Fraunces / Manrope / Gurajada typography keep the page readable without covering the world. On phones the card becomes a bottom sheet and the rail moves under the header as a compact row of ticks. Very short landscape screens hide the rail and compact the sheet.
 
 ### Interactive moments
 

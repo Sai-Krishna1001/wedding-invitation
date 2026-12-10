@@ -221,6 +221,19 @@ document.addEventListener('click', event => {
     if (kind === 'wick') lightWick();
     if (kind === 'gallery') openGallery(0);
     if (kind === 'feast') serveDish();
+    if (kind === 'venue') rotateVenue(1);
+    if (kind === 'cards') {
+      const cards = [...document.querySelectorAll('.event-card')];
+      const target = cards.find(card => !card.classList.contains('flipped')) || cards[0];
+      target?.classList.toggle('flipped');
+    }
+    if (kind === 'rsvp') {
+      const form = document.querySelector('#rsvpForm');
+      const input = form?.querySelector('input[name="name"]');
+      if (input && !input.value.trim()) input.focus();
+      else form?.requestSubmit();
+    }
+    if (kind === 'blessings') addBlessing();
     if (kind === 'finale') startFinale();
     if (kind === 'next') goTo(Number(action.dataset.index) + 1);
   }
