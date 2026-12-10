@@ -98,20 +98,20 @@ ON gopuram_ascent_frame(chapter_progress)
 ## 4. The Threshold
 
 ```pseudocode
-kolam_order ← bake_stroke_order(kolam_path)
+muggulu_order ← bake_stroke_order(muggulu_path)
 trace_progress ← 0
 
 ON threshold_frame(p, pointer)
-    scroll_reveal ← sample(kolam_scroll_curve, p)
+    scroll_reveal ← sample(muggulu_scroll_curve, p)
     current_reveal ← max(scroll_reveal, trace_progress)
 
-    IF pointer_traces_active_stroke(pointer, kolam_path, current_reveal)
+    IF pointer_traces_active_stroke(pointer, muggulu_path, current_reveal)
         trace_progress ← limit(current_reveal + trace_step, 0, 1)
     ELSE IF floor_tapped(pointer)
         trace_progress ← limit(current_reveal + tap_step, 0, 1)
     END IF
 
-    reveal_strokes(kolam_order, max(scroll_reveal, trace_progress))
+    reveal_strokes(muggulu_order, max(scroll_reveal, trace_progress))
     set_door_angle(sample(door_opening_curve, p))
 
 ON bell_hit(bell)
@@ -119,12 +119,12 @@ ON bell_hit(bell)
     play_chime_if_enabled(bell.note)
 ```
 
-## 5. The Pillar Hall, palm leaves and family scrolls
+## 5. The Pillar Hall, invitation card and family scrolls
 
 ```pseudocode
 ON hall_frame(p, pointer)
     aim_warm_light(pointer)
-    set_palm_leaf_opening(sample(leaf_opening_curve, p))
+    set_card_opening(sample(card_opening_curve, p))
 
     FOR EACH aisle_lamp IN lamps
         aisle_lamp.lit ← p ≥ aisle_lamp.light_at
@@ -148,7 +148,7 @@ ON story_frame(p)
     display_position ← sample(moment_timeline_with_holds, p)
     current_moment ← round(display_position)
     center_timeline_at(display_position)
-    draw_kolam_timeline(p)
+    draw_muggulu_timeline(p)
 
 ON photo_frame_dragged(photo, offset)
     move_frame_with_pointer(photo, offset)

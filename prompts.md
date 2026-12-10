@@ -1,17 +1,17 @@
-# Prompts for building a 3D Tamil wedding invitation
+# Prompts for building a 3D Andhra wedding invitation
 
 Paste the shared brief into your coding assistant first. Then paste one section prompt at a time and build in order. Attach the matching screenshot from the [showcase](README.md#screenshots) when you want a visual reference. These are reusable prompts designed from the finished experience.
 
 ## Shared brief
 
-> Build an original, mobile-first Tamil wedding invitation as a continuous journey through one 3D temple world. Use Next.js App Router, TypeScript, React Three Fiber and a single persistent Three.js canvas. Use native document sections for headings, links, forms and reading order. Measure the sections and map them to one shared scroll position along the camera path. Use dawn for the arrival, daylight for the hall and photographs, dusk for muhurtham, and night for the celebrations and finale. Keep a chapter menu, a mute toggle and a reduced-motion treatment. Audio starts only after a guest gesture. Begin with simple stand-ins for the approved 3D models, photographs and textures. Deliver one working section at a time and describe how to test it with touch, mouse and keyboard.
+> Build an original, mobile-first Andhra wedding invitation as a continuous journey through one 3D temple world. Use a single persistent WebGL canvas and procedural geometry, with native document sections for headings, links, forms and reading order. Measure the sections and map them to one shared scroll position along a cinematic camera path with varied eye heights, angles and fields of view. Use warm late afternoon for the arrival, daylight for the hall and photographs, dusk for muhurtham, and a blue monsoon night with lightning for the celebrations and finale. Keep a chapter card, rail, progress bar, mute toggle and a reduced-motion treatment. Audio starts only after a guest gesture. Deliver one working section at a time and describe how to test it with touch, mouse and keyboard.
 
 ### Sample inputs
 
 | Input | What to supply |
 | --- | --- |
 | Couple and families | Two display names, verified spellings, family lines and a short welcome |
-| Wedding time | A start and end with timezone, such as 11 February 2027, 07:30–09:00 Asia/Kolkata |
+| Wedding time | A start and end with timezone, such as 12 February 2027, 10:30–11:30 Asia/Kolkata |
 | Celebrations | Five records with title, one-line explanation, schedule, venue, dress code, photo and swatches |
 | Venue | Venue name, address, map URL, approved family contact and travel notes |
 | Story | Ordered moments with a title, short copy and one or more photos with alt text |
@@ -28,7 +28,7 @@ Use fictional guest details while testing. Replace sample data with approved det
 
 ## 2. Gopuram arrival
 
-> Use an approved Tamil gopuram scan as the focal point. Add temple walls, palms and a stone base with an opening that leads to the next scene. Lay out a wide portrait camera framing so the tower and date stay in view. As the guest descends from the sky, thin the haze and bring the gopuram into focus. On arrival, show the couple’s invitation line and a cue to keep scrolling.
+> Use a procedural white-and-gold Andhra gopuram as the focal point. Add temple walls, mango and coconut trees and a stone base with an opening that leads to the next scene. Lay out a wide portrait camera framing so the tower and date stay in view. As the guest descends from the sky, thin the haze and bring the gopuram into focus. On arrival, show the couple’s invitation line and a cue to keep scrolling.
 
 **Check:** The transition keeps the tower in frame on a narrow phone. Scrolling back returns smoothly to the sky.
 
@@ -40,43 +40,43 @@ Use fictional guest details while testing. Replace sample data with approved det
 
 ## 4. The Threshold
 
-> Place a white rice-flour kolam on a stone floor before heavy wooden doors. Reveal the pattern as the guest scrolls and let pointer tracing or taps advance the reveal. Give the bells a short swing and optional chime when brushed or tapped. Use scroll progress to open the doors and show the hall behind them. Bake the kolam line and reveal order up front so the renderer only updates the reveal amount.
+> Place a white rice-flour muggulu on a stone floor before heavy wooden doors. Reveal the pattern as the guest scrolls and let pointer tracing or taps advance the reveal. Give the bells a short swing and optional chime when brushed or tapped. Use scroll progress to open the doors and show the hall behind them. Bake the muggulu line and reveal order up front so the renderer only updates the reveal amount.
 
-**Check:** Scroll alone can carry a guest past the doorway. The kolam also responds to touch and mouse, and bells stay silent until sound is enabled.
+**Check:** Scroll alone can carry a guest past the doorway. The muggulu also responds to touch and mouse, and bells stay silent until sound is enabled.
 
-## 5. The Pillar Hall, palm leaves and family scrolls
+## 5. The Pillar Hall, invitation card and family scrolls
 
-> Build a long granite mandapam corridor with carved piers, relief panels, shallow lamp pools and slanting light. Give the pointer a warm light that grazes the carvings. Open an olai chuvadi palm-leaf invitation near the hall’s end, then bring in two maroon silk scrolls for the families. Unroll them with scroll progress, and let a downward drag or a tap advance the reveal. Put the complete family names in the page’s reading order.
+> Build a long granite mandapam corridor with carved piers, relief panels, shallow lamp pools and slanting light. Give the pointer a warm light that grazes the carvings. Open a gold-bordered invitation card near the hall’s end, then bring in two maroon silk scrolls for the families. Unroll them with scroll progress, and let a downward drag or a tap advance the reveal. Put the complete family names in the page’s reading order.
 
-**Check:** The hall, palm-leaf invitation and family scrolls appear in that order. Both families’ names remain readable without fine pointer movement.
+**Check:** The hall, invitation card and family scrolls appear in that order. Both families’ names remain readable without fine pointer movement.
 
 ## 6. Our Story
 
-> Lay out the story moments as a pinned horizontal timeline in a sunlit courtyard. Let each moment pause near the center for reading and draw a looping kolam line beneath it. Hang brass photo frames on a garland in the 3D scene. Drag a frame to make it sway and tap a frame to open a gallery. Add an HTML gallery button that starts at the current moment and a dialog with Previous, Next and Close controls.
+> Lay out the story moments as a pinned horizontal timeline in a sunlit courtyard. Let each moment pause near the center for reading and draw a looping muggulu line beneath it. Hang brass photo frames on a garland in the 3D scene. Drag a frame to make it sway and tap a frame to open a gallery. Add an HTML gallery button that starts at the current moment and a dialog with Previous, Next and Close controls.
 
 **Check:** The photo and copy agree at each moment. Focus returns to the gallery trigger after Escape or Close.
 
 ## 7. Muhurtham
 
-> Put a five-wick brass kuthuvilakku at the center of the dusk courtyard. Each distinct wick lights once and reveals one date or ceremony detail on a medallion. Use pointer proximity and touch taps, and let progress continue the reveal if a guest scrolls through. Once all five are lit, show the countdown and Google Calendar and .ics actions. Use the same timezone-aware event record for the countdown and both calendar actions.
+> Put a five-wick brass deepam at the center of the dusk courtyard. Each distinct wick lights once and reveals one date or ceremony detail on a medallion. Use pointer proximity and touch taps, and let progress continue the reveal if a guest scrolls through. Once all five are lit, show the countdown and Google Calendar and .ics actions. Use the same timezone-aware event record for the countdown and both calendar actions.
 
 **Check:** Repeated taps cannot over-count wicks. The calendar entry opens at the intended local time and the countdown stops at zero.
 
 ## 8. The Celebrations
 
-> Build five photo-led cards for Nichayathartham, Nalangu, Mappillai Azhaippu, Muhurtham and the Reception. Put the meaning and schedule on the front, then reveal the venue, dress code and silk swatches on the reverse. Use a real button for the flip, a small pointer tilt on desktop and a horizontally scrollable layout on narrow screens. Let the focused or most visible card tint the courtyard softly.
+> Build five photo-led cards for Pellichoopulu, Haldi, the groom’s arrival, Muhurtham and the Reception. Put the meaning and schedule on the front, then reveal the venue, dress code and silk swatches on the reverse. Use a real button for the flip, a small pointer tilt on desktop and a horizontally scrollable layout on narrow screens. Let the focused or most visible card tint the courtyard softly.
 
 **Check:** Every card can be revealed from the keyboard or by touch, and all schedule and reverse-side content fits on a narrow phone.
 
 For the card artwork, run one image prompt for each subject below.
 
-> Make a wide editorial photograph of [SUBJECT] for a Tamil wedding invitation. Use warm directional light, soft shadows, and tactile brass, silk and flowers. Center the focal object for a tight landscape crop. Keep the composition free of lettering and graphics.
+> Make a wide editorial photograph of [SUBJECT] for an Andhra wedding invitation. Use warm directional light, soft shadows, and tactile brass, silk and flowers. Center the focal object for a tight landscape crop. Keep the composition free of lettering and graphics.
 
 | Card | Subject |
 | --- | --- |
-| Nichayathartham | A brass engagement tray with betel leaves, coconut, rose petals and jasmine on burgundy silk |
-| Nalangu | Turmeric paste in a brass dish with turmeric roots and marigolds on a banana leaf |
-| Mappillai Azhaippu | A dark wooden nadaswaram with a flared brass bell on crimson silk, beside an oil lamp |
+| Pellichoopulu | A brass engagement tray with betel leaves, coconut, rose petals and jasmine on burgundy silk |
+| Haldi | Turmeric paste in a brass dish with turmeric roots and marigolds on a banana leaf |
+| Groom’s arrival | A dark wooden nadaswaram with a flared brass bell on crimson silk, beside an oil lamp |
 | Muhurtham | A low homam brazier with a sacred flame, grain offerings and a turmeric-yellow wedding cord |
 | Reception | A brass oil lamp and ivory flowers beside peacock-teal silk in warm evening light |
 
@@ -112,4 +112,4 @@ For the card artwork, run one image prompt for each subject below.
 
 ## Final integration prompt
 
-> Walk the entire journey in order on desktop and a narrow phone. Check reverse scrolling, chapter jumps, reduced motion, muted audio, keyboard focus, cold-load readiness, and the RSVP and blessings endpoints with sample data. Warm nearby scenes before showing them, release chapter-owned GPU resources after leaving, and adapt render resolution only after sustained performance changes. Report each result and the steps to reproduce failures.
+> Walk the entire journey in order on desktop and a narrow phone. Check reverse scrolling, chapter jumps, reduced motion, muted audio, keyboard focus, cold-load readiness, lightning timing, and the RSVP and blessings flows with sample data. Keep the scene responsive while shaders warm up, and adapt render resolution only after sustained performance changes. Report each result and the steps to reproduce failures.

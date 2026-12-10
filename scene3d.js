@@ -6,6 +6,7 @@
     return;
   }
 
+  /* ---------------------------------------------------------------- shaders */
   const vertexSource = `
     attribute vec3 aPosition;
     attribute vec3 aNormal;
@@ -14,23 +15,45 @@
     uniform mat4 uView;
     varying vec3 vNormal;
     varying vec3 vColor;
+    varying vec3 vWorld;
     void main() {
-      vNormal = mat3(uView) * aNormal;
+      vNormal = aNormal;
       vColor = aColor;
+      vWorld = aPosition;
       gl_Position = uProjection * uView * vec4(aPosition, 1.0);
     }
   `;
   const fragmentSource = `
-    precision mediump float;
+    precision highp float;
     uniform vec3 uAmbient;
+    uniform vec3 uKeyColor;
+    uniform vec3 uSunDir;
+    uniform vec3 uFogColor;
+    uniform vec3 uFlash;
+    uniform vec3 uEye;
+    uniform vec3 uLightPos[7];
+    uniform vec3 uLightColor[7];
     varying vec3 vNormal;
     varying vec3 vColor;
+    varying vec3 vWorld;
     void main() {
       vec3 n = normalize(vNormal);
-      vec3 sun = normalize(vec3(-0.35, 0.82, 0.42));
-      float diffuse = max(dot(n, sun), 0.0);
-      float light = 0.38 + diffuse * 0.72;
-      gl_FragColor = vec4(vColor * (uAmbient + light), 1.0);
+      float diff = max(dot(n, normalize(uSunDir)), 0.0);
+      float sky = max(n.y, 0.0);
+      vec3 light = uAmbient + uKeyColor * diff + vec3(0.16, 0.14, 0.20) * sky * 0.55;
+      for (int i = 0; i < 7; i++) {
+        vec3 d = uLightPos[i] - vWorld;
+        float att = 24.0 / (1.0 + dot(d, d) * 1.35);
+        float lam = max(dot(n, normalize(d)), 0.0) * 0.8 + 0.2;
+        light += uLightColor[i] * att * lam;
+      }
+      vec3 color = vColor * light + vColor * 0.10;
+      color += uFlash * (0.45 + 0.55 * max(n.y, 0.0));
+      float fog = smoothstep(58.0, 165.0, distance(vWorld, uEye));
+      color = mix(color, uFogColor, fog * 0.82);
+      vec3 over = max(color - 0.78, 0.0);
+      color = color / (1.0 + over);
+      gl_FragColor = vec4(color, 1.0);
     }
   `;
   function compile(type, source) {
@@ -46,170 +69,806 @@
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  const textVertex=`attribute vec3 aPosition;attribute vec2 aUv;uniform mat4 uProjection;uniform mat4 uView;varying vec2 vUv;void main(){vUv=aUv;gl_Position=uProjection*uView*vec4(aPosition,1.0);}`;
-  const textFragment=`precision mediump float;uniform sampler2D uTexture;varying vec2 vUv;void main(){gl_FragColor=texture2D(uTexture,vUv);}`;
-  const textProgram=gl.createProgram();gl.attachShader(textProgram,compile(gl.VERTEX_SHADER,textVertex));gl.attachShader(textProgram,compile(gl.FRAGMENT_SHADER,textFragment));gl.linkProgram(textProgram);
-  if(!gl.getProgramParameter(textProgram,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(textProgram));
 
+  const textVertex = `attribute vec3 aPosition;attribute vec2 aUv;uniform mat4 uProjection;uniform mat4 uView;varying vec2 vUv;void main(){vUv=aUv;gl_Position=uProjection*uView*vec4(aPosition,1.0);}`;
+  const textFragment = `precision mediump float;uniform sampler2D uTexture;varying vec2 vUv;void main(){gl_FragColor=texture2D(uTexture,vUv);}`;
+  const textProgram = gl.createProgram();
+  gl.attachShader(textProgram, compile(gl.VERTEX_SHADER, textVertex));
+  gl.attachShader(textProgram, compile(gl.FRAGMENT_SHADER, textFragment));
+  gl.linkProgram(textProgram);
+  if (!gl.getProgramParameter(textProgram, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(textProgram));
+
+  /* ------------------------------------------------------------ geometry kit */
   const positions = [], normals = [], colors = [];
   const C = {
-    stone: [.38,.30,.22], lightStone: [.62,.48,.31], darkStone: [.19,.15,.12], gold: [.8,.54,.2],
-    floor: [.32,.27,.22], tile: [.52,.43,.32], wood: [.25,.10,.07], silk: [.48,.07,.12],
-    leaf: [.13,.32,.16], green: [.20,.40,.18], water: [.035,.12,.18], flame: [1,.55,.13], ivory: [.82,.74,.57]
+    stone: [.40, .36, .31], stoneDark: [.23, .20, .18], stoneLight: [.61, .55, .46],
+    ivory: [.93, .89, .79], cream: [.83, .76, .63], charcoal: [.13, .11, .12],
+    gold: [.94, .70, .32], goldDark: [.62, .41, .15], brass: [.80, .56, .22],
+    maroon: [.36, .05, .10], wine: [.23, .035, .07], silk: [.57, .09, .17],
+    marigold: [.99, .56, .11], saffron: [.99, .72, .25], jasmine: [.96, .93, .84],
+    leaf: [.16, .40, .18], leafDark: [.075, .23, .11], leafLight: [.30, .56, .25],
+    banana: [.24, .53, .21], bark: [.27, .19, .12], trunk: [.35, .25, .17],
+    water: [.03, .10, .15], flame: [1.0, .61, .17], flameHot: [1.0, .87, .56],
+    wood: [.30, .17, .10]
   };
-  const pushVertex = (p, n, color) => { positions.push(...p); normals.push(...n); colors.push(...color); };
-  function face(a,b,c,d,n,color) { pushVertex(a,n,color);pushVertex(b,n,color);pushVertex(c,n,color);pushVertex(a,n,color);pushVertex(c,n,color);pushVertex(d,n,color); }
-  function box(x,y,z,sx,sy,sz,color) {
-    const x0=x-sx/2,x1=x+sx/2,y0=y-sy/2,y1=y+sy/2,z0=z-sz/2,z1=z+sz/2;
-    face([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1],color);
-    face([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1],color);
-    face([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0],color);
-    face([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0],color);
-    face([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0],color);
-    face([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0],color);
+  const pushVertex = (p, n, color) => { positions.push(p[0], p[1], p[2]); normals.push(n[0], n[1], n[2]); colors.push(color[0], color[1], color[2]); };
+  function normalOf(a, b, c) {
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const l = Math.hypot(n[0], n[1], n[2]) || 1;
+    return [n[0] / l, n[1] / l, n[2] / l];
   }
-  function cylinder(x,y,z,r,h,color,sides=12) {
-    const bottom=y-h/2,top=y+h/2;
-    for(let i=0;i<sides;i++){
-      const a=i*Math.PI*2/sides,b=(i+1)*Math.PI*2/sides;
-      const p0=[x+Math.cos(a)*r,bottom,z+Math.sin(a)*r],p1=[x+Math.cos(b)*r,bottom,z+Math.sin(b)*r];
-      const p2=[p1[0],top,p1[2]],p3=[p0[0],top,p0[2]];
-      const n0=[Math.cos(a),0,Math.sin(a)],n1=[Math.cos(b),0,Math.sin(b)];
-      pushVertex(p0,n0,color);pushVertex(p1,n1,color);pushVertex(p2,n1,color);pushVertex(p0,n0,color);pushVertex(p2,n1,color);pushVertex(p3,n0,color);
-      pushVertex([x,bottom,z],[0,-1,0],color);pushVertex(p1,[0,-1,0],color);pushVertex(p0,[0,-1,0],color);
-      pushVertex([x,top,z],[0,1,0],color);pushVertex(p3,[0,1,0],color);pushVertex(p2,[0,1,0],color);
+  function tri(a, b, c, color) {
+    const n = normalOf(a, b, c);
+    pushVertex(a, n, color); pushVertex(b, n, color); pushVertex(c, n, color);
+  }
+  function quad(a, b, c, d, color, up = false) {
+    let n = normalOf(a, b, c);
+    if (up && n[1] < 0) n = [-n[0], -n[1], -n[2]];
+    pushVertex(a, n, color); pushVertex(b, n, color); pushVertex(c, n, color);
+    pushVertex(a, n, color); pushVertex(c, n, color); pushVertex(d, n, color);
+  }
+  function box(x, y, z, sx, sy, sz, color) {
+    const x0 = x - sx / 2, x1 = x + sx / 2, y0 = y - sy / 2, y1 = y + sy / 2, z0 = z - sz / 2, z1 = z + sz / 2;
+    quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], color);
+    quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], color);
+    quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], color);
+    quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], color);
+    quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], color, true);
+    quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], color);
+  }
+  function cylinder(x, y, z, r, h, color, sides = 12) {
+    const bottom = y - h / 2, top = y + h / 2;
+    for (let i = 0; i < sides; i++) {
+      const a = i * Math.PI * 2 / sides, b = (i + 1) * Math.PI * 2 / sides;
+      const p0 = [x + Math.cos(a) * r, bottom, z + Math.sin(a) * r], p1 = [x + Math.cos(b) * r, bottom, z + Math.sin(b) * r];
+      const p2 = [p1[0], top, p1[2]], p3 = [p0[0], top, p0[2]];
+      const n0 = [Math.cos(a), 0, Math.sin(a)], n1 = [Math.cos(b), 0, Math.sin(b)];
+      pushVertex(p0, n0, color); pushVertex(p1, n1, color); pushVertex(p2, n1, color);
+      pushVertex(p0, n0, color); pushVertex(p2, n1, color); pushVertex(p3, n0, color);
+      pushVertex([x, bottom, z], [0, -1, 0], color); pushVertex(p1, [0, -1, 0], color); pushVertex(p0, [0, -1, 0], color);
+      pushVertex([x, top, z], [0, 1, 0], color); pushVertex(p3, [0, 1, 0], color); pushVertex(p2, [0, 1, 0], color);
     }
   }
-  function sphere(x,y,z,r,color) {
-    const v=[[0,1,0],[1,0,0],[0,0,1],[-1,0,0],[0,0,-1],[0,-1,0]];
-    const tris=[[0,1,2],[0,2,3],[0,3,4],[0,4,1],[5,2,1],[5,3,2],[5,4,3],[5,1,4]];
-    for(const t of tris){for(const i of t){const n=v[i];pushVertex([x+n[0]*r,y+n[1]*r,z+n[2]*r],n,color)}}
-  }
-  function triangle(a,b,c,color){
-    const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
-    const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n)||1;const norm=n.map(x=>x/l);
-    pushVertex(a,norm,color);pushVertex(b,norm,color);pushVertex(c,norm,color);
-  }
-  function palm(x,z,height=7){
-    cylinder(x,.7,z,.34,1.4,C.darkStone,8);
-    for(let i=0;i<5;i++){const y=1.4+i*height/5; cylinder(x,y,z,.25-i*.035,height/5+.08,[.22-i*.02,.16+i*.006,.09],8)}
-    const top=1.4+height;
-    for(let i=0;i<9;i++){const a=i*Math.PI*2/9,dx=Math.cos(a),dz=Math.sin(a),len=3.4+(i%3)*.45;
-      triangle([x,top,z],[x+dx*len*.55,top+1.25,z+dz*len*.55],[x+dx*len,top-.6,z+dz*len],i%2?C.green:C.leaf);
-      triangle([x,top,z],[x-dz*.35,top+.28,z+dx*.35],[x+dx*len*.55,top+1.25,z+dz*len*.55],C.leaf);
-    }
-  }
-  function lamp(x,z){
-    box(x,.12,z,.65,.24,.65,C.darkStone);cylinder(x,.34,z,.16,.26,C.gold,10);cylinder(x,.77,z,.09,.72,C.gold,10);
-    box(x,.48,z,.55,.12,.48,C.gold);cylinder(x,1.25,z,.25,.12,C.gold,12);sphere(x,1.48,z,.16,C.flame);
-  }
-  function pillar(x,z){
-    box(x,.3,z,1.55,.6,1.55,C.darkStone);box(x,.68,z,1.24,.24,1.24,C.lightStone);
-    cylinder(x,2.45,z,.46,3.35,C.stone,16);
-    for(let y=1.15;y<4.05;y+=.43)cylinder(x,y,z,.52,.12,C.lightStone,16);
-    box(x,4.27,z,1.34,.32,1.34,C.gold);box(x,4.55,z,1.65,.24,1.65,C.stone);box(x,4.77,z,1.82,.2,1.82,C.lightStone);
-    for(let k=-1;k<=1;k++)box(x+k*.43,3.05,z+.48,.12,1.2,.09,C.gold);
-  }
-  function gopuram(){
-    const z=-8;box(0,.45,z,7,.9,5,C.darkStone);box(0,1.0,z,8,.22,5.7,C.gold);
-    for(let tier=0;tier<9;tier++){
-      const width=7.3-tier*.66,y=1.55+tier*1.18;
-      box(0,y,z,width,.86,4.4-tier*.36,tier%2?C.stone:C.lightStone);
-      box(0,y+.48,z,width+.36,.16,4.7-tier*.36,C.gold);
-      for(let col=-2;col<=2;col++){
-        const x=col*(width/5.7);box(x,y+.04,z+2.23-tier*.18,.24,.5,.22,tier%2?C.silk:C.gold);
+  function sphere(x, y, z, r, color, seg = 8, rings = 6) {
+    const pt = (p, az) => [x + r * Math.sin(p) * Math.cos(az), y + r * Math.cos(p), z + r * Math.sin(p) * Math.sin(az)];
+    const nr = (p, az) => [Math.sin(p) * Math.cos(az), Math.cos(p), Math.sin(p) * Math.sin(az)];
+    for (let i = 0; i < rings; i++) {
+      const p0 = Math.PI * i / rings, p1 = Math.PI * (i + 1) / rings;
+      for (let j = 0; j < seg; j++) {
+        const a0 = j * Math.PI * 2 / seg, a1 = (j + 1) * Math.PI * 2 / seg;
+        const A = pt(p0, a0), B = pt(p0, a1), D = pt(p1, a0), E = pt(p1, a1);
+        const nA = nr(p0, a0), nB = nr(p0, a1), nD = nr(p1, a0), nE = nr(p1, a1);
+        pushVertex(A, nA, color); pushVertex(B, nB, color); pushVertex(E, nE, color);
+        pushVertex(A, nA, color); pushVertex(E, nE, color); pushVertex(D, nD, color);
       }
     }
-    box(0,12.7,z,1.2,.9,1.2,C.gold);sphere(0,13.35,z,.42,C.gold);
-    box(-2.25,2.15,z+2.55,.85,2.8,.18,C.wood);box(2.25,2.15,z+2.55,.85,2.8,.18,C.wood);
   }
-  function buildWorld(){
-    box(0,-.24,-45,18,.45,155,C.floor);
-    for(let z=10;z>-122;z-=2.4)box(0,.01,z,17.6,.025,.035,C.tile);
-    for(let x=-8;x<=8;x+=2)box(x,.012,-48,.035,.03,148,C.tile);
-    // Temple tower, arrival arch, long pillared hall, and stone roof beams.
-    gopuram();
-    for(let z=-13;z>=-39;z-=4.3){pillar(-4.6,z);pillar(4.6,z);box(0,5.0,z,9.4,.32,.8,C.darkStone);box(0,5.18,z,9.8,.13,1.0,C.lightStone)}
-    for(let z=-11;z>=-37;z-=8.6){box(-7,2.5,z,2.5,5,.5,C.stone);box(7,2.5,z,2.5,5,.5,C.stone)}
-    // Temple courtyard, wedding frames, palms, and rows of oil lamps.
-    for(const z of [-43,-54,-65,-76]){palm(-6.1,z,6.4);palm(6.1,z-3,6.8)}
-    for(let z=-43;z>=-76;z-=4.8){lamp(-5.1,z);lamp(5.1,z)}
-    for(let i=0;i<4;i++){const z=-46-i*2.2;box(-1.7+i*1.1,2.4,z,.9,1.65,.18,C.gold);box(-1.7+i*1.1,2.4,z+.12,.7,1.42,.08,i%2?C.silk:C.wood)}
-    // Palm-leaf invitation and family scrolls sit within the hall.
-    box(0,2.5,-25,3.4,2.3,.28,C.wood);box(0,2.5,-24.82,3.05,1.95,.05,C.gold);
-    box(-1.15,2.45,-33,1.35,2.25,.22,C.silk);box(1.15,2.45,-33,1.35,2.25,.22,C.silk);
-    // Feast table, banana leaf, and shrine board are scene objects.
-    box(0,.9,-84,7,1.1,5,C.wood);box(0,1.48,-84,7.2,.16,5.2,C.gold);box(0,1.58,-84,6.7,.06,4.8,C.leaf);
-    for(let i=0;i<9;i++)sphere(-2.5+i*.62,1.75+(i%2)*.12,-84+(i%3-1)*.8,.22,i%3?C.gold:C.flame);
-    box(0,3.0,-94,6.4,6.7,.4,C.darkStone);box(0,3.0,-93.75,5.9,6.25,.1,C.wood);
-    box(-3.1,3,-94,.24,7,.6,C.gold);box(3.1,3,-94,.24,7,.6,C.gold);
-    for(const x of [-3.5,3.5]){lamp(x,-93.7);box(x,3,-97,.6,6.4,.8,C.stone)}
-    // Temple tank and the closing wave of lamps.
-    box(0,-.025,-111,14,.08,14,C.water);
-    for(let i=0;i<18;i++){const x=-6+i*(12/17);lamp(x,-105);lamp(x,-117)}
-    for(let i=0;i<8;i++){lamp(-7,-108-i*1.2);lamp(7,-108-i*1.2)}
-    // Paper lanterns float over the opening approach.
-    for(let i=0;i<15;i++){const x=((i*37)%15)-7,z=10-(i%5)*3.5,y=7+(i%4)*1.5;sphere(x,y,z,.24+(i%3)*.08,C.flame)}
-    // Small stone doorway and bells at the threshold.
-    box(-3.25,2.4,-12,1,4.8,.8,C.lightStone);box(3.25,2.4,-12,1,4.8,.8,C.lightStone);box(0,4.8,-12,7.5,.65,.9,C.gold);
-    for(const x of [-2.4,2.4]){cylinder(x,4.0,-12,.12,.2,C.gold,10);sphere(x,3.72,-12,.2,C.gold)}
+  function ring(cx, cz, r0, r1, color, seg = 40, y = .05) {
+    for (let i = 0; i < seg; i++) {
+      const a = i * Math.PI * 2 / seg, b = (i + 1) * Math.PI * 2 / seg;
+      quad(
+        [cx + Math.cos(a) * r0, y, cz + Math.sin(a) * r0],
+        [cx + Math.cos(b) * r0, y, cz + Math.sin(b) * r0],
+        [cx + Math.cos(b) * r1, y, cz + Math.sin(b) * r1],
+        [cx + Math.cos(a) * r1, y, cz + Math.sin(a) * r1], color, true
+      );
+    }
+  }
+  /* ------------------------------------------------------------------ nature */
+  function frond(x, y, z, angle, len, color) {
+    const dx = Math.cos(angle), dz = Math.sin(angle), px = -dz, pz = dx;
+    const segs = 4, pts = [];
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      const cx = x + dx * len * t, cz = z + dz * len * t;
+      const cy = y + Math.sin(t * Math.PI * .8) * .55 - t * t * len * .22;
+      pts.push({ c: [cx, cy, cz], w: (1 - t) * len * .16 + .05, p: [px, pz] });
+    }
+    for (let i = 0; i < segs; i++) {
+      const a = pts[i], b = pts[i + 1];
+      quad(
+        [a.c[0] + a.p[0] * a.w, a.c[1], a.c[2] + a.p[1] * a.w],
+        [b.c[0] + b.p[0] * b.w, b.c[1], b.c[2] + b.p[1] * b.w],
+        [b.c[0] - b.p[0] * b.w, b.c[1], b.c[2] - b.p[1] * b.w],
+        [a.c[0] - a.p[0] * a.w, a.c[1], a.c[2] - a.p[1] * a.w], color, true
+      );
+    }
+  }
+  function palm(x, z, s = 1) {
+    const h = 8 * s;
+    for (let i = 0; i < 6; i++) {
+      const lean = .14 * i * s;
+      cylinder(x + lean, .9 + i * h / 6, z + lean * .4, .3 * s - i * .023 * s, h / 6 + .15, C.trunk, 7);
+    }
+    const topx = x + .7 * s, topz = z + .2 * s, topy = 1.25 + h;
+    sphere(topx, topy, topz, .42 * s, C.leafDark, 6, 4);
+    for (let i = 0; i < 11; i++) {
+      const a = i * Math.PI * 2 / 11 + .15;
+      frond(topx, topy, topz, a, (2.7 + (i % 3) * .5) * s, i % 2 ? C.leaf : C.leafLight);
+    }
+    for (let i = 0; i < 3; i++) {
+      const a = i * 2.1;
+      sphere(topx + Math.cos(a) * .35 * s, topy - .3 * s, topz + Math.sin(a) * .35 * s, .22 * s, C.bark, 6, 4);
+    }
+  }
+  function mangoTree(x, z, s = 1) {
+    const h = 3.6 * s;
+    cylinder(x, .25, z, .52 * s, .5, C.bark, 7);
+    cylinder(x, h / 2, z, .38 * s, h, C.bark, 7);
+    cylinder(x + h * .13, h * .62, z, .17 * s, h * .62, C.bark, 6);
+    cylinder(x - h * .1, h * .7, z, .14 * s, h * .5, C.bark, 6);
+    const top = h + .1;
+    const blobs = [
+      [0, top + 1.0, 0, 2.2], [1.8, top + .3, .7, 1.55], [-1.7, top + .45, -.5, 1.7],
+      [.4, top + 2.0, -.6, 1.45], [-.5, top - .1, 1.4, 1.35], [1.1, top + 1.25, 1.25, 1.18],
+      [-1.1, top + 1.5, 1.0, 1.05]
+    ];
+    blobs.forEach(([ox, oy, oz, r], i) => sphere(
+      x + ox * s, oy * s, z + oz * s, r * s,
+      i % 3 === 1 ? C.leafDark : (i % 2 ? C.leafLight : C.leaf), 7, 5
+    ));
+    for (let i = 0; i < 8; i++) {
+      const a = i * 2.15;
+      sphere(x + Math.cos(a) * 2.15 * s, top + 1.05 * s + Math.sin(a * 1.7) * .7 * s, z + Math.sin(a) * 1.95 * s, .13 * s, C.marigold, 4, 3);
+    }
+  }
+  function banana(x, z, s = 1) {
+    cylinder(x, 1.15 * s, z, .2 * s, 2.3 * s, C.banana, 7);
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.39996 + x * .31;
+      const dx = Math.cos(a), dz = Math.sin(a), px = -dz, pz = dx;
+      const len = (2.1 + (i % 3) * .32) * s;
+      const base = [x, 1.95 * s, z];
+      const mid = [x + dx * len * .45, 2.62 * s + (i % 2) * .12, z + dz * len * .45];
+      const tip = [x + dx * len, 1.95 * s - .4 * s, z + dz * len];
+      const w = .58 * s;
+      quad(
+        [mid[0] + px * w, mid[1], mid[2] + pz * w],
+        tip,
+        [mid[0] - px * w, mid[1], mid[2] - pz * w],
+        base, i % 2 ? C.banana : C.leaf, true
+      );
+    }
+  }
+  function garland(x1, y1, z1, x2, y2, z2, count = 16, sag = .8, r = .09, c1 = C.marigold, c2 = C.saffron) {
+    for (let i = 1; i < count; i++) {
+      const t = i / count;
+      sphere(
+        x1 + (x2 - x1) * t,
+        y1 + (y2 - y1) * t - Math.sin(Math.PI * t) * sag,
+        z1 + (z2 - z1) * t,
+        r, i % 2 ? c1 : c2, 4, 3
+      );
+    }
+  }
+  function rangoli(cx, cz, s = 1) {
+    ring(cx, cz, 2.7 * s, 2.9 * s, C.jasmine, 48);
+    ring(cx, cz, 2.3 * s, 2.42 * s, C.marigold, 48);
+    ring(cx, cz, .55 * s, .72 * s, C.jasmine, 32);
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      const inner = [cx + Math.cos(a) * .75 * s, .05, cz + Math.sin(a) * .75 * s];
+      const outer = [cx + Math.cos(a) * 2.2 * s, .05, cz + Math.sin(a) * 2.2 * s];
+      const mid = [cx + Math.cos(a) * 1.5 * s, .05, cz + Math.sin(a) * 1.5 * s];
+      const px = -Math.sin(a) * .3 * s, pz = Math.cos(a) * .3 * s;
+      quad(inner, [mid[0] + px, .05, mid[2] + pz], outer, [mid[0] - px, .05, mid[2] - pz], i % 2 ? C.marigold : C.silk, true);
+    }
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8;
+      sphere(cx + Math.cos(a) * 2.08 * s, .07, cz + Math.sin(a) * 2.08 * s, .09 * s, C.marigold, 4, 3);
+    }
+  }
+  function flowerBed(x, z, s = 1, color = C.marigold) {
+    for (let i = 0; i < 5; i++) {
+      const a = i * 2.39996;
+      sphere(x + Math.cos(a) * .45 * s, .16 + (i % 2) * .1, z + Math.sin(a) * .45 * s, .22 * s, i % 3 ? color : C.leaf, 5, 4);
+    }
+  }
+
+  /* ------------------------------------------------------------------- props */
+  function lamp(x, z, scale = 1) {
+    box(x, .12 * scale, z, .65 * scale, .24 * scale, .65 * scale, C.stoneDark);
+    cylinder(x, .34 * scale, z, .16 * scale, .26 * scale, C.brass, 10);
+    cylinder(x, .77 * scale, z, .09 * scale, .72 * scale, C.brass, 10);
+    box(x, .48 * scale, z, .55 * scale, .12 * scale, .48 * scale, C.brass);
+    cylinder(x, 1.25 * scale, z, .25 * scale, .12 * scale, C.brass, 12);
+    sphere(x, 1.48 * scale, z, .16 * scale, C.flame, 6, 4);
+  }
+  function hangingLamp(x, y, z, scale = 1) {
+    cylinder(x, y - .55 * scale, z, .035 * scale, 1.1 * scale, C.goldDark, 5);
+    cylinder(x, y - 1.15 * scale, z, .26 * scale, .12 * scale, C.brass, 10);
+    cylinder(x, y - 1.34 * scale, z, .13 * scale, .3 * scale, C.brass, 8);
+    sphere(x, y - 1.58 * scale, z, .13 * scale, C.flame, 6, 4);
+  }
+  function kalasham(x, y, z, s = 1) {
+    cylinder(x, y + .1 * s, z, .34 * s, .22 * s, C.gold, 10);
+    sphere(x, y + .42 * s, z, .33 * s, C.gold, 8, 6);
+    cylinder(x, y + .72 * s, z, .15 * s, .22 * s, C.gold, 8);
+    sphere(x, y + .9 * s, z, .19 * s, C.cream, 8, 6);
+    for (let i = 0; i < 5; i++) {
+      const a = i * Math.PI * 2 / 5;
+      quad([x, y + .84 * s, z], [x + Math.cos(a) * .5 * s, y + 1.08 * s, z + Math.sin(a) * .5 * s], [x + Math.cos(a + .55) * .36 * s, y + 1.12 * s, z + Math.sin(a + .55) * .36 * s], [x, y + .9 * s, z], C.leaf, true);
+    }
+  }
+  function pillar(x, z, scale = 1) {
+    box(x, .3 * scale, z, 1.7 * scale, .6 * scale, 1.7 * scale, C.stoneDark);
+    box(x, .68 * scale, z, 1.32 * scale, .22 * scale, 1.32 * scale, C.stoneLight);
+    cylinder(x, 2.7 * scale, z, .47 * scale, 4.1 * scale, C.stone, 14);
+    for (let y = 1.1; y < 4.6; y += .44) cylinder(x, y * scale, z, .53 * scale, .1 * scale, C.stoneLight, 14);
+    box(x, 4.85 * scale, z, 1.36 * scale, .32 * scale, 1.36 * scale, C.gold);
+    box(x, 5.14 * scale, z, 1.68 * scale, .24 * scale, 1.68 * scale, C.stone);
+    box(x, 5.36 * scale, z, 1.88 * scale, .2 * scale, 1.88 * scale, C.stoneLight);
+    for (let k = -1; k <= 1; k++) box(x + k * .44 * scale, 3.15 * scale, z + .5 * scale, .12 * scale, 1.35 * scale, .1 * scale, C.gold);
+  }
+  function photoFrame(x, z, color, s = 1) {
+    cylinder(x, .78, z, .065, 1.56, C.brass, 6);
+    box(x, 1.82, z, 1.52 * s, 1.4 * s, .1, C.gold);
+    box(x, 1.82, z + .07, 1.32 * s, 1.2 * s, .04, color);
+    box(x, 1.82, z + .1, 1.16 * s, 1.02 * s, .02, C.wine);
+    sphere(x, 1.18, z + .09, .1, C.marigold, 5, 4);
+  }
+  /* -------------------------------------------------------------- structures */
+  function gopuram(z = -10) {
+    box(0, .45, z, 10.4, .9, 7.2, C.stoneDark);
+    box(0, 1.05, z, 9.6, .4, 6.6, C.stoneLight);
+    box(-3.6, 3.1, z + 3.1, 3.2, 4.3, .9, C.ivory);
+    box(3.6, 3.1, z + 3.1, 3.2, 4.3, .9, C.ivory);
+    box(0, 5.3, z + 3.1, 10.4, 1.3, .9, C.gold);
+    box(0, 4.72, z + 3.1, 9.4, .2, 1.1, C.goldDark);
+    for (const sx of [-1, 1]) {
+      box(sx * 3.6, 2.0, z + 3.7, 1.1, 2.6, .14, C.maroon);
+      box(sx * 3.6, 3.55, z + 3.7, 1.4, .22, .2, C.gold);
+      box(sx * 5.0, 1.55, z + 3.4, .8, 2.4, .6, C.ivory);
+    }
+    for (let tier = 0; tier < 8; tier++) {
+      const w = 9.2 - tier * .82, y = 6.25 + tier * 1.16, d = 6.6 - tier * .45;
+      box(0, y, z, w, .92, d, tier % 2 ? C.ivory : C.stoneLight);
+      box(0, y + .5, z, w + .42, .17, d + .3, C.gold);
+      box(0, y - .5, z, w - .2, .08, d - .2, C.goldDark);
+      for (let k = -2; k <= 2; k++) {
+        box(k * (w / 6.1), y + .04, z + d / 2 + .08, .3, .5, .12, tier % 3 === 0 ? C.silk : C.maroon);
+      }
+      for (const sx of [-1, 1]) box(sx * (w / 2 + .1), y + .05, z, .18, .62, d * .7, C.goldDark);
+    }
+    box(0, 15.6, z, 1.7, .7, 1.7, C.gold);
+    cylinder(0, 16.25, z, .55, .7, C.gold, 12);
+    sphere(0, 16.95, z, .72, C.gold, 10, 8);
+    cylinder(0, 17.55, z, .12, .42, C.gold, 8);
+    for (const sx of [-1, 1]) {
+      cylinder(sx * 2.4, 4.6, z + 3.6, .14, .22, C.gold, 8);
+      sphere(sx * 2.4, 4.3, z + 3.6, .22, C.gold, 6, 5);
+    }
+    for (const sx of [-1, 1]) { banana(sx * 6.4, z + 3.4, 1.05); flowerBed(sx * 5.8, z + 4.6, 1.2); }
+  }
+  function gateway(z) {
+    for (const sx of [-1, 1]) {
+      box(sx * 4.5, 2.5, z, 1.2, 5, 1.2, C.ivory);
+      box(sx * 4.5, 5.1, z, 1.7, .35, 1.7, C.gold);
+      box(sx * 4.5, .25, z, 1.6, .5, 1.6, C.stoneDark);
+      for (let i = 0; i < 3; i++) box(sx * 4.5, .6 + i * 1.5, z, 1.3, .1, 1.3, C.goldDark);
+      cylinder(sx * 4.5, 4.4, z, .58, .25, C.gold, 12);
+      sphere(sx * 4.5, 3.98, z, .23, C.gold, 6, 4);
+      banana(sx * 6.1, z + .4, 1.1);
+      flowerBed(sx * 5.7, z + 1.7, 1.3);
+    }
+    box(0, 4.72, z, 10.8, .55, 1.3, C.ivory);
+    box(0, 5.05, z, 11.1, .18, 1.5, C.gold);
+    garland(-4.2, 4.15, z + .72, 0, 3.75, z + .72, 12, .36, .1);
+    garland(0, 3.75, z + .72, 4.2, 4.15, z + .72, 12, .36, .1);
+    for (const sx of [-1, 1]) hangingLamp(sx * 2.2, 5.2, z + .4, .9);
+    rangoli(0, z - 1.4, 1.15);
+  }
+  function hall() {
+    for (let z = -17; z >= -39; z -= 4.4) {
+      pillar(-4.9, z);
+      pillar(4.9, z);
+      box(0, 5.55, z, 10.8, .36, .7, C.stoneDark);
+      box(0, 5.78, z, 11.2, .14, .9, C.gold);
+      hangingLamp(0, 5.35, z, .95);
+    }
+    for (let z = -15.2; z > -39; z -= 4.4) {
+      garland(-4.5, 4.55, z, -4.5, 4.55, z - 4.4, 11, .62, .1);
+      garland(4.5, 4.55, z, 4.5, 4.55, z - 4.4, 11, .62, .1);
+    }
+    box(0, .02, -28, 1.2, .04, 26, C.goldDark);
+  }
+  function mandapam(z = -72) {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) pillar(sx * 3.15, z + sz * 3.5, 1.15);
+    box(0, 6.18, z, 8.5, .5, 8.7, C.maroon);
+    box(0, 6.48, z, 8.9, .18, 9.1, C.gold);
+    box(0, 5.98, z, 8.0, .18, 8.2, C.saffron);
+    for (const sx of [-1, 1]) {
+      box(sx * 4.05, 5.3, z, 1.05, 1.15, 8.1, C.silk);
+      box(sx * 4.05, 4.62, z, .95, .42, 8.1, C.maroon);
+      garland(sx * 4.05, 5.0, z - 3.8, sx * 4.05, 5.0, z + 3.8, 15, .3, .09);
+    }
+    for (let i = 0; i < 5; i++) garland(-3.9 + i * 1.95, 6.05, z + 4.4, -3.9 + (i + 1) * 1.95, 6.05, z + 4.4, 8, .34, .09, C.marigold, C.jasmine);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) kalasham(sx * 4.15, 6.6, z + sz * 4.2, .92);
+    box(0, .4, z, 2.2, .65, 2.2, C.stoneDark);
+    box(0, .82, z, 1.7, .2, 1.7, C.brass);
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + .45;
+      box(Math.cos(a) * .42, 1.12, z + Math.sin(a) * .42, .17, .72, .17, C.bark);
+    }
+    sphere(0, 1.42, z, .5, C.flame, 7, 5);
+    sphere(.2, 1.75, z - .16, .3, C.flameHot, 6, 4);
+    sphere(-.22, 1.66, z + .2, .27, C.flame, 6, 4);
+    banana(-5.4, z + 1.2, 1);
+    banana(5.4, z - 1.4, 1.05);
+    flowerBed(-4.5, z + 4.4, 1.3, C.saffron);
+    flowerBed(4.5, z + 4.4, 1.3, C.saffron);
+  }
+  function feast(z = -86) {
+    box(0, .85, z, 7.4, 1.0, 5.2, C.wood);
+    box(0, 1.42, z, 7.8, .16, 5.6, C.gold);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {
+      const x = -2.7 + i * 1.8, zz = z - 1.15 + j * 2.3;
+      quad([x - .78, 1.53, zz - .55], [x + .78, 1.53, zz - .55], [x + .78, 1.53, zz + .55], [x - .78, 1.53, zz + .55], C.banana, true);
+      const foods = [C.marigold, C.leafLight, C.jasmine, [.95, .4, .25]];
+      for (let k = 0; k < 4; k++) {
+        const fx = x - .45 + (k % 2) * .55, fz = zz - .25 + Math.floor(k / 2) * .48;
+        cylinder(fx, 1.6, fz, .16, .1, C.ivory, 8);
+        sphere(fx, 1.68, fz, .1, foods[k], 5, 4);
+      }
+    }
+    for (let i = 0; i < 13; i++) sphere(-3.3 + i * .55, 1.54, z, .1, i % 2 ? C.marigold : C.saffron, 4, 3);
+    for (const sx of [-3.7, 3.7]) for (const sz of [-1.7, 0, 1.7]) {
+      cylinder(sx, .44, z + sz, .42, .14, C.wood, 9);
+      cylinder(sx, .22, z + sz, .3, .34, C.stoneDark, 7);
+    }
+    box(-6.6, 1.0, z - 2.2, .9, 1.8, .9, C.stoneDark);
+    box(6.6, 1.0, z + 2.2, .9, 1.8, .9, C.stoneDark);
+    flowerBed(-6.4, z - 2.2, 1.4);
+    flowerBed(6.4, z + 2.2, 1.4);
+  }
+  function shrine(z = -94) {
+    box(0, 3.05, z - .55, 6.4, 6.3, .5, C.stoneDark);
+    box(0, 3.05, z - .32, 5.7, 5.7, .22, C.wood);
+    for (const sx of [-1, 1]) {
+      box(sx * 3.05, 3.3, z, .3, 7.2, .55, C.goldDark);
+      box(sx * 3.05, 6.75, z, .5, .3, .75, C.gold);
+      lamp(sx * 2.35, z + .4, .9);
+      kalasham(sx * 2.6, 6.9, z, .75);
+    }
+    box(0, 6.85, z - .2, 6.6, .34, .9, C.gold);
+    for (let i = 0; i < 9; i++) sphere(-2.4 + i * .6, 6.4, z + .15, .12, i % 2 ? C.marigold : C.jasmine, 4, 3);
+    garland(-2.9, 6.2, z + .3, 0, 5.9, z + .3, 10, .28, .08);
+    garland(0, 5.9, z + .3, 2.9, 6.2, z + .3, 10, .28, .08);
+  }
+  function tank(z = -112) {
+    box(0, -.06, z, 18, .1, 13.5, C.water);
+    for (const sx of [-1, 1]) box(sx * 8.9, .16, z, .7, .55, 14.4, C.stoneDark);
+    box(0, .16, z - 6.9, 18.2, .55, .7, C.stoneDark);
+    for (let i = 0; i < 4; i++) {
+      box(0, .04 + i * .16, z + 7.3 + i * .7, 11 - i * .6, .16, .8, C.stoneLight);
+      box(0, .06 + i * .16, z - 7.3 - i * .7, 11 - i * .6, .16, .8, C.stoneLight);
+    }
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 4; j++) {
+      const x = -5.6 + i * 1.85, zz = z - 3.4 + j * 2.25;
+      cylinder(x, .08, zz, .24, .08, C.leaf, 8);
+      sphere(x, .26, zz, .12, C.flame, 5, 4);
+      box(x, .05, zz + .6, .12, .01, .8, C.flame);
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.7;
+      sphere(-4 + Math.cos(a) * 5.5, .06, z - 2 + Math.sin(a) * 3.4, .1, C.marigold, 4, 3);
+    }
+    for (const sx of [-1, 1]) { palm(sx * 10.5, z - 3.5, 1.05); banana(sx * 7.2, z - 5.5, 1); }
+    flowerBed(-8.2, z + 5.8, 1.5);
+    flowerBed(8.2, z + 5.8, 1.5);
+  }
+  /* --------------------------------------------------------------- the world */
+  function buildWorld() {
+    box(0, -.35, -50, 34, .7, 196, C.stoneDark);
+    for (let z = 40; z > -145; z -= 3.2) box(0, .005, z, 10.4, .02, 3.18, C.stone);
+    for (let z = 40; z > -145; z -= 12.8) box(0, .018, z + 6.4, 10.5, .03, .32, C.goldDark);
+    box(-5.3, .03, -50, .18, .05, 190, C.goldDark);
+    box(5.3, .03, -50, .18, .05, 190, C.goldDark);
+    for (let i = 0; i < 3; i++) box(0, .06 + i * .13, 17 + i * .9, 13 - i * .7, .14, .9, C.stoneLight);
+    for (let i = 0; i < 3; i++) box(0, .06 + i * .13, -42 - i * .9, 13 - i * .7, .14, .9, C.stoneLight);
+
+    gopuram(-10);
+    gateway(-13.8);
+    hall();
+
+    // Invitation card, framed in gold and wine silk.
+    box(0, .55, -27.9, 4.6, 1.1, 1.4, C.stoneDark);
+    box(0, 3.0, -27.85, 4.8, 3.55, .35, C.goldDark);
+    box(0, 3.0, -27.62, 4.42, 3.2, .12, C.wine);
+    cylinder(-2.15, 2.1, -27.6, .09, 2.3, C.gold, 8);
+    cylinder(2.15, 2.1, -27.6, .09, 2.3, C.gold, 8);
+    garland(-1.9, 4.5, -27.55, 1.9, 4.5, -27.55, 12, .35, .09);
+    flowerBed(-2.6, -27.2, 1.1);
+    flowerBed(2.6, -27.2, 1.1);
+
+    // Two family scrolls beside the shrine.
+    box(0, 3.05, -35.95, 5.8, 3.9, .3, C.stoneDark);
+    box(0, 3.05, -35.72, 5.3, 3.5, .08, C.wine);
+    for (const sx of [-1, 1]) {
+      box(sx * 1.35, 3.05, -35.58, 1.6, 3.0, .1, sx < 0 ? C.silk : C.maroon);
+      box(sx * 1.35, 4.6, -35.52, 1.9, .14, .18, C.gold);
+      box(sx * 1.35, 1.5, -35.52, 1.9, .14, .18, C.gold);
+      for (let i = 0; i < 3; i++) cylinder(sx * 1.35 - .45 + i * .45, 2.9, -35.46, .03, 2.2, C.goldDark, 5);
+      garland(sx * 1.35 - .8, 4.55, -35.4, sx * 1.35 + .8, 4.55, -35.4, 9, .28, .08);
+    }
+    garland(-2.6, 4.7, -35.4, 0, 4.35, -35.4, 10, .3, .08);
+    garland(0, 4.35, -35.4, 2.6, 4.7, -35.4, 10, .3, .08);
+
+    // Courtyard muggulu and rows of brass deepams.
+    rangoli(0, -44.8, 1.45);
+    for (let z = -43; z >= -80; z -= 4.8) {
+      lamp(-5.1, z, 1);
+      lamp(5.1, z, 1);
+      if (z < -60) { flowerBed(-6.2, z + 2.2, 1.15); flowerBed(6.2, z - 2.2, 1.15); }
+    }
+
+    // Mango, coconut and banana trees frame the whole courtyard.
+    mangoTree(-7.6, -46, 1.1);
+    mangoTree(8.0, -49, 1.25);
+    mangoTree(-8.9, -57, 1.0);
+    mangoTree(7.2, -60, 1.15);
+    mangoTree(-7.0, -70, 1.05);
+    mangoTree(8.6, -73, 1.2);
+    mangoTree(-8.5, -81, 1.0);
+    mangoTree(8.0, -84, 1.1);
+    mangoTree(-10.5, 8, 1.25);
+    mangoTree(11.5, 14, 1.35);
+    mangoTree(12.5, -4, 1.2);
+    palm(-11.5, -52, 1.05);
+    palm(11.8, -57, 1.15);
+    palm(-11.5, -67, 1.1);
+    palm(11.5, -71, 1.2);
+    palm(-10.5, -86, 1.0);
+    palm(10.8, -89, 1.1);
+    palm(-13.5, 2, 1.2);
+    palm(14, -12, 1.25);
+    for (const [x, z, s] of [[-4.6, -44, .9], [4.6, -45, .95], [-4.8, -62, .9], [4.8, -66, 1], [-4.9, -80, .9], [4.9, -82, .95], [-6.4, -98, 1], [6.4, -100, 1]]) banana(x, z, s);
+
+    // Strings of warm bulbs and marigold swags over the courtyard.
+    for (let z = -47; z >= -79; z -= 8) {
+      for (const sx of [-1, 1]) {
+        cylinder(sx * 5.7, 2.2, z, .07, 4.4, C.goldDark, 5);
+        sphere(sx * 5.7, 4.45, z, .12, C.gold, 5, 4);
+      }
+      garland(-5.7, 4.4, z, 0, 3.55, z, 12, .62, .085, C.jasmine, C.flameHot);
+      garland(0, 3.55, z, 5.7, 4.4, z, 12, .62, .085, C.jasmine, C.flameHot);
+      if (z > -79) {
+        garland(-5.7, 4.2, z, -5.7, 4.2, z - 8, 18, 1.05, .1);
+        garland(5.7, 4.2, z, 5.7, 4.2, z - 8, 18, 1.05, .1);
+      }
+    }
+
+    // Photographs from the couple's story, hung in brass frames.
+    photoFrame(-2.5, -53, C.silk, 1.1);
+    photoFrame(.2, -54.2, C.marigold, 1.28);
+    photoFrame(2.7, -53, C.leafLight, 1.05);
+
+    mandapam(-72);
+    feast(-86);
+    shrine(-94);
+    tank(-112);
+
+    // Distant tree line closes the horizon behind the tank.
+    for (let i = 0; i < 15; i++) {
+      const x = -21 + i * 3;
+      sphere(x, 2.6 + (i % 4) * 1.1, -128 - (i % 3) * 3, 2.6 + (i % 3) * .5, i % 2 ? C.leafDark : [.10, .26, .16], 6, 4);
+      if (i % 2) sphere(x + 1, 5.2 + (i % 3) * .7, -132, 2.1, C.leafDark, 6, 4);
+    }
+    for (let z = -20; z > -100; z -= 12) {
+      sphere(-16, 3.4, z, 2.4, C.leafDark, 6, 4);
+      sphere(16, 3.7, z - 5, 2.5, C.leafDark, 6, 4);
+    }
+
+    // Floating lanterns above the opening approach.
+    for (let i = 0; i < 14; i++) {
+      const x = -11 + ((i * 37) % 23), z = 28 - (i % 6) * 5.5, y = 7.5 + ((i * 13) % 5) * 1.25;
+      sphere(x, y, z, .25 + (i % 3) * .07, C.flame, 6, 4);
+      sphere(x, y, z, .45 + (i % 3) * .08, [.45, .22, .06], 6, 3);
+    }
   }
   buildWorld();
-  const positionBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,positionBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(positions),gl.STATIC_DRAW);
-  const normalBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,normalBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(normals),gl.STATIC_DRAW);
-  const colorBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,colorBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(colors),gl.STATIC_DRAW);
-  const loc={position:gl.getAttribLocation(program,'aPosition'),normal:gl.getAttribLocation(program,'aNormal'),color:gl.getAttribLocation(program,'aColor'),projection:gl.getUniformLocation(program,'uProjection'),view:gl.getUniformLocation(program,'uView'),ambient:gl.getUniformLocation(program,'uAmbient')};
-  function attrib(buffer,location){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,3,gl.FLOAT,false,0,0)}
-  attrib(positionBuffer,loc.position);attrib(normalBuffer,loc.normal);attrib(colorBuffer,loc.color);
-  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
 
-  const plaque=document.createElement('canvas');plaque.width=768;plaque.height=820;const pctx=plaque.getContext('2d');
-  const stone=pctx.createLinearGradient(0,0,768,820);stone.addColorStop(0,'#4b372b');stone.addColorStop(.5,'#211b18');stone.addColorStop(1,'#39251e');pctx.fillStyle=stone;pctx.fillRect(0,0,768,820);
-  pctx.strokeStyle='#d6ad6e';pctx.lineWidth=9;pctx.strokeRect(20,20,728,780);pctx.strokeStyle='#896b43';pctx.lineWidth=2;pctx.strokeRect(38,38,692,744);
-  pctx.textAlign='center';pctx.fillStyle='#e9d7b3';pctx.font='62px Georgia';pctx.fillText('Your Reply',384,130);
-  pctx.fillStyle='#c4a16a';pctx.font='24px Arial';pctx.letterSpacing='5px';pctx.fillText('WITH LOVE, VIKRAM & NILA',384,178);pctx.letterSpacing='0px';
-  pctx.fillStyle='#d7bd8a';pctx.font='30px Georgia';pctx.fillText('Your name',384,280);
-  pctx.fillStyle='#cda966';pctx.fillRect(112,314,544,3);
-  pctx.fillStyle='#d7b46f';pctx.fillRect(95,370,270,74);pctx.fillStyle='#211a15';pctx.font='bold 24px Arial';pctx.fillText('Joyfully attend',230,417);
-  pctx.strokeStyle='#b18c59';pctx.lineWidth=2;pctx.strokeRect(390,370,280,74);pctx.fillStyle='#e4d5ba';pctx.font='23px Arial';pctx.fillText('Regretfully miss',530,417);
-  pctx.fillStyle='#caa666';pctx.font='25px Georgia';pctx.fillText('A LAMP FOR EACH GUEST',384,510);
-  for(let i=0;i<8;i++){const x=118+i*76;pctx.fillStyle='#9a4a26';pctx.beginPath();pctx.ellipse(x,570,23,12,0,0,Math.PI*2);pctx.fill();if(i<2){pctx.fillStyle='#ffe0a0';pctx.beginPath();pctx.ellipse(x,550,7,18,0,0,Math.PI*2);pctx.fill()}}
-  pctx.fillStyle='#cfb37e';pctx.font='24px Georgia';pctx.fillText('Celebrations to attend',384,645);pctx.fillText('At the feast  ·  Vegetarian  ·  Vegan',384,706);pctx.fillStyle='#f1e2c5';pctx.font='bold 24px Arial';pctx.fillText('Hold to seal your reply',384,764);
-  const plaqueTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,plaqueTexture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,plaque);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  const plaqueVertices=new Float32Array([-2.88,.05,-93.67,0,0, 2.88,.05,-93.67,1,0, 2.88,5.95,-93.67,1,1, -2.88,.05,-93.67,0,0, 2.88,5.95,-93.67,1,1, -2.88,5.95,-93.67,0,1]);
-  const plaqueBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,plaqueBuffer);gl.bufferData(gl.ARRAY_BUFFER,plaqueVertices,gl.STATIC_DRAW);
-  const textLoc={position:gl.getAttribLocation(textProgram,'aPosition'),uv:gl.getAttribLocation(textProgram,'aUv'),projection:gl.getUniformLocation(textProgram,'uProjection'),view:gl.getUniformLocation(textProgram,'uView'),texture:gl.getUniformLocation(textProgram,'uTexture')};
+  /* ------------------------------------------------------------ text panels */
+  const panels = [];
+  function panelTexture(w, h, draw) {
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    draw(ctx, w, h);
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+  function addPanel(tex, cx, cy, cz, w, h) {
+    const hw = w / 2, hh = h / 2;
+    const verts = new Float32Array([
+      cx - hw, cy - hh, cz, 0, 0, cx + hw, cy - hh, cz, 1, 0, cx + hw, cy + hh, cz, 1, 1,
+      cx - hw, cy - hh, cz, 0, 0, cx + hw, cy + hh, cz, 1, 1, cx - hw, cy + hh, cz, 0, 1
+    ]);
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+    panels.push({ tex, buffer, count: 6 });
+  }
+  function cornerFlourish(ctx, x, y, sx, sy) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(sx, sy);
+    ctx.strokeStyle = 'rgba(231,185,101,.85)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI / 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI / 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(239,160,70,.9)'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  const inviteTex = panelTexture(900, 640, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#61192b'); g.addColorStop(.55, '#390c17'); g.addColorStop(1, '#21050c');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    const rg = ctx.createRadialGradient(w * .5, h * .32, 20, w * .5, h * .32, w * .7);
+    rg.addColorStop(0, 'rgba(255,196,110,.18)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#e8bb67'; ctx.lineWidth = 6; ctx.strokeRect(18, 18, w - 36, h - 36);
+    ctx.strokeStyle = 'rgba(232,187,103,.4)'; ctx.lineWidth = 1.5; ctx.strokeRect(34, 34, w - 68, h - 68);
+    cornerFlourish(ctx, 46, 46, 1, 1); cornerFlourish(ctx, w - 46, 46, -1, 1);
+    cornerFlourish(ctx, 46, h - 46, 1, -1); cornerFlourish(ctx, w - 46, h - 46, -1, -1);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e9c47d'; ctx.font = '600 18px Arial'; ctx.letterSpacing = '5px';
+    ctx.fillText('AN ANDHRA WEDDING INVITATION', w / 2, 94); ctx.letterSpacing = '0px';
+    ctx.strokeStyle = 'rgba(232,187,103,.45)'; ctx.beginPath(); ctx.moveTo(w / 2 - 150, 112); ctx.lineTo(w / 2 + 150, 112); ctx.stroke();
+    ctx.fillStyle = '#fdf4e3'; ctx.font = '600 80px Georgia'; ctx.fillText('VIKRAM', w / 2, 226);
+    ctx.fillStyle = '#e8b95f'; ctx.font = 'italic 52px Georgia'; ctx.fillText('&', w / 2, 288);
+    ctx.fillStyle = '#fdf4e3'; ctx.font = '600 80px Georgia'; ctx.fillText('NILA', w / 2, 366);
+    ctx.fillStyle = '#e9d5b7'; ctx.font = '23px Georgia'; ctx.fillText('invite you to celebrate their wedding', w / 2, 436);
+    ctx.fillStyle = '#f1c877'; ctx.font = '600 31px Georgia'; ctx.fillText('12 · FEBRUARY · 2027', w / 2, 494);
+    ctx.fillStyle = '#d8c1a1'; ctx.font = '17px Arial'; ctx.letterSpacing = '2px';
+    ctx.fillText('KALYANA MANDAPAM  ·  VIJAYAWADA', w / 2, 534); ctx.letterSpacing = '0px';
+    ctx.fillStyle = '#c9a97a'; ctx.font = 'italic 18px Georgia';
+    ctx.fillText('with the blessings of our families', w / 2, 588);
+  });
+  const replyTex = panelTexture(820, 660, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#4a1120'); g.addColorStop(.6, '#2a0710'); g.addColorStop(1, '#1c050b');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#e8bb67'; ctx.lineWidth = 5; ctx.strokeRect(18, 18, w - 36, h - 36);
+    ctx.strokeStyle = 'rgba(232,187,103,.35)'; ctx.lineWidth = 1.5; ctx.strokeRect(32, 32, w - 64, h - 64);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e9c47d'; ctx.font = '600 17px Arial'; ctx.letterSpacing = '4px';
+    ctx.fillText('YOUR REPLY', w / 2, 88); ctx.letterSpacing = '0px';
+    ctx.fillStyle = '#fdf4e3'; ctx.font = '600 44px Georgia'; ctx.fillText('Vikram & Nila', w / 2, 162);
+    ctx.fillStyle = '#e5d0b0'; ctx.font = '19px Georgia'; ctx.fillText('12 February 2027  ·  Vijayawada', w / 2, 204);
+    ctx.strokeStyle = 'rgba(232,187,103,.4)'; ctx.beginPath(); ctx.moveTo(w / 2 - 120, 232); ctx.lineTo(w / 2 + 120, 232); ctx.stroke();
+    ctx.fillStyle = '#e9d5b7'; ctx.font = '22px Georgia'; ctx.fillText('Will you join us?', w / 2, 288);
+    ctx.fillStyle = '#ecbe6c'; ctx.fillRect(78, 324, 300, 68);
+    ctx.fillStyle = '#2a0a12'; ctx.font = '600 19px Arial'; ctx.fillText('Joyfully attend', 228, 365);
+    ctx.strokeStyle = '#c99a52'; ctx.lineWidth = 2; ctx.strokeRect(438, 324, 300, 68);
+    ctx.fillStyle = '#f1e2c7'; ctx.font = '20px Arial'; ctx.fillText('Regretfully miss', 588, 365);
+    ctx.fillStyle = '#d8b878'; ctx.font = '15px Arial'; ctx.letterSpacing = '3px';
+    ctx.fillText('A DEEPAM FOR EVERY GUEST', w / 2, 452); ctx.letterSpacing = '0px';
+    for (let i = 0; i < 7; i++) {
+      const x = 160 + i * 84;
+      ctx.fillStyle = '#7c2f1c'; ctx.beginPath(); ctx.ellipse(x, 500, 24, 11, 0, 0, Math.PI * 2); ctx.fill();
+      if (i < 3) { ctx.fillStyle = '#ffdba0'; ctx.beginPath(); ctx.ellipse(x, 480, 7, 17, 0, 0, Math.PI * 2); ctx.fill(); }
+    }
+    ctx.fillStyle = '#d9c1a2'; ctx.font = '18px Georgia'; ctx.fillText('Kindly reply by 10 January 2027', w / 2, 562);
+    ctx.fillStyle = '#c9a97a'; ctx.font = 'italic 17px Georgia'; ctx.fillText('With love, from Andhra Pradesh', w / 2, 606);
+  });
+  addPanel(inviteTex, 0, 2.98, -27.5, 3.95, 2.8);
+  addPanel(replyTex, 0, 3.02, -94.15, 4.55, 3.65);
 
-  const path=[
-    {eye:[0,8,17],look:[0,5.5,-7]}, {eye:[0,5,7],look:[0,3.2,-8]}, {eye:[0,2.8,-5],look:[0,.9,-16]},
-    {eye:[0,2.5,-15],look:[0,1.0,-31]}, {eye:[0,2.4,-25],look:[0,.9,-35]}, {eye:[0,2.5,-34],look:[0,1.0,-43]},
-    {eye:[-1,3.1,-43],look:[0,1.0,-56]}, {eye:[0,2.7,-53],look:[0,.9,-65]}, {eye:[0,3,-64],look:[0,1.0,-75]},
-    {eye:[1.5,3.6,-73],look:[0,1.0,-82]}, {eye:[0,8.7,-82],look:[0,0,-84]}, {eye:[0,3.2,-90],look:[0,.9,-95]},
-    {eye:[0,2.6,-101],look:[0,.7,-111]}, {eye:[0,3,-110],look:[0,.9,-121]}
+  /* ----------------------------------------------------------- GPU hand-off */
+  const positionBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+  const normalBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
+  const colorBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(colors), gl.STATIC_DRAW);
+  const loc = {
+    position: gl.getAttribLocation(program, 'aPosition'),
+    normal: gl.getAttribLocation(program, 'aNormal'),
+    color: gl.getAttribLocation(program, 'aColor'),
+    projection: gl.getUniformLocation(program, 'uProjection'),
+    view: gl.getUniformLocation(program, 'uView'),
+    ambient: gl.getUniformLocation(program, 'uAmbient'),
+    keyColor: gl.getUniformLocation(program, 'uKeyColor'),
+    sunDir: gl.getUniformLocation(program, 'uSunDir'),
+    fogColor: gl.getUniformLocation(program, 'uFogColor'),
+    flash: gl.getUniformLocation(program, 'uFlash'),
+    eye: gl.getUniformLocation(program, 'uEye'),
+    lightPos: gl.getUniformLocation(program, 'uLightPos[0]'),
+    lightColor: gl.getUniformLocation(program, 'uLightColor[0]')
+  };
+  function attrib(buffer, location) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.enableVertexAttribArray(location);
+    gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 0, 0);
+  }
+  attrib(positionBuffer, loc.position);
+  attrib(normalBuffer, loc.normal);
+  attrib(colorBuffer, loc.color);
+  gl.enable(gl.DEPTH_TEST);
+  gl.disable(gl.CULL_FACE);
+  gl.clearColor(0, 0, 0, 0);
+  const textLoc = {
+    position: gl.getAttribLocation(textProgram, 'aPosition'),
+    uv: gl.getAttribLocation(textProgram, 'aUv'),
+    projection: gl.getUniformLocation(textProgram, 'uProjection'),
+    view: gl.getUniformLocation(textProgram, 'uView'),
+    texture: gl.getUniformLocation(textProgram, 'uTexture')
+  };
+
+  /* -------------------------------------------------------------- the camera */
+  const path = [
+    { eye: [15, 13, 33], look: [-1, 8, -4], fov: 52, roll: -2 },       // 0 · invitation
+    { eye: [5.5, 4.4, 14], look: [-1.5, 9.5, -8], fov: 56, roll: 2.5 }, // 1 · gopuram
+    { eye: [0.6, 2.25, -3.5], look: [0.4, 1.0, -15.5], fov: 52, roll: 1.5 }, // 2 · threshold
+    { eye: [-0.4, 2.7, -16], look: [3.4, 2.8, -29], fov: 47, roll: 1.8 }, // 3 · pillar hall
+    { eye: [1.0, 2.5, -21.5], look: [-1.2, 2.55, -27], fov: 43, roll: 0 },  // 4 · invitation
+    { eye: [3.8, 2.7, -30.5], look: [-2.0, 2.45, -35], fov: 46, roll: -2 }, // 5 · families
+    { eye: [-4.6, 2.9, -44.5], look: [2.8, 2.3, -52], fov: 52, roll: 1.2 }, // 6 · story
+    { eye: [.4, 2.1, -65.5], look: [0, 1.1, -72.5], fov: 46, roll: 0 },     // 7 · muhurtham
+    { eye: [5.8, 3.2, -76.5], look: [-1.2, 2.0, -86], fov: 50, roll: -2.2 },// 8 · celebrations
+    { eye: [7.5, 15, -56], look: [0, .5, -88], fov: 54, roll: 3 },          // 9 · venue crane
+    { eye: [0, 6.4, -79.5], look: [0, 1.4, -86.5], fov: 44, roll: 0 },      // 10 · feast
+    { eye: [4.6, 2.8, -88], look: [0, 2.9, -94.2], fov: 47, roll: -1.2 },   // 11 · reply
+    { eye: [7.6, 6.2, -99.5], look: [0, .9, -112.5], fov: 54, roll: 1.2 },   // 12 · blessings
+    { eye: [3.2, 8.6, -100], look: [-1, .4, -117], fov: 56, roll: -1.5 }     // 13 · finale
   ];
-  let progress=0,smoothed=0,lastTime=0,lastTheme=-1;
-  function perspective(fov,aspect,near,far){const f=1/Math.tan(fov/2),nf=1/(near-far);return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0])}
-  function normalize(a){const l=Math.hypot(a[0],a[1],a[2])||1;return a.map(x=>x/l)}
-  function subtract(a,b){return[a[0]-b[0],a[1]-b[1],a[2]-b[2]]}
-  function cross(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
-  function viewMatrix(eye,center){const z=normalize(subtract(eye,center)),x=normalize(cross([0,1,0],z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-x[0]*eye[0]-x[1]*eye[1]-x[2]*eye[2],-y[0]*eye[0]-y[1]*eye[1]-y[2]*eye[2],-z[0]*eye[0]-z[1]*eye[1]-z[2]*eye[2],1])}
-  function frame(now){
-    const delta=Math.min(.05,(now-lastTime)/1000||.016);lastTime=now;smoothed+=(progress-smoothed)*(1-Math.exp(-delta*4.2));
-    const idx=Math.min(path.length-2,Math.floor(smoothed)),t=smoothed-idx,e=t*t*(3-2*t),a=path[idx],b=path[idx+1];
-    const mix=(x,y)=>x.map((v,i)=>v+(y[i]-v)*e),eye=mix(a.eye,b.eye),look=mix(a.look,b.look);
-    const ratio=Math.min(window.devicePixelRatio||1,1.5),width=Math.max(1,Math.round(canvas.clientWidth*ratio)),height=Math.max(1,Math.round(canvas.clientHeight*ratio));
-    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
-    gl.viewport(0,0,width,height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    const night=Math.max(0,Math.min(1,(smoothed-6.2)/4.8)),ambient=[.42-night*.19,.36-night*.18,.29-night*.1];
-    const theme=smoothed<1.5?0:smoothed<6.2?1:smoothed<8.4?2:3;
-    if(theme!==lastTheme){canvas.parentElement.style.background=['linear-gradient(180deg,#1c416a 0%,#bc8651 67%,#43372c 100%)','linear-gradient(180deg,#5884a5 0%,#c4a06c 67%,#45372b 100%)','linear-gradient(180deg,#392f58 0%,#9b5749 67%,#211a1a 100%)','linear-gradient(180deg,#061129 0%,#20202d 61%,#07090d 100%)'][theme];lastTheme=theme}
-    const projection=perspective(48*Math.PI/180,width/height,.1,180),view=viewMatrix(eye,look);
-    gl.useProgram(program);attrib(positionBuffer,loc.position);attrib(normalBuffer,loc.normal);attrib(colorBuffer,loc.color);
-    gl.uniform3fv(loc.ambient,ambient);gl.uniformMatrix4fv(loc.projection,false,projection);gl.uniformMatrix4fv(loc.view,false,view);
-    gl.drawArrays(gl.TRIANGLES,0,positions.length/3);
-    gl.useProgram(textProgram);gl.bindBuffer(gl.ARRAY_BUFFER,plaqueBuffer);gl.enableVertexAttribArray(textLoc.position);gl.vertexAttribPointer(textLoc.position,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(textLoc.uv);gl.vertexAttribPointer(textLoc.uv,2,gl.FLOAT,false,20,12);gl.uniformMatrix4fv(textLoc.projection,false,projection);gl.uniformMatrix4fv(textLoc.view,false,view);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,plaqueTexture);gl.uniform1i(textLoc.texture,0);gl.drawArrays(gl.TRIANGLES,0,6);gl.useProgram(program);
+  const themes = [
+    'radial-gradient(120% 90% at 78% 6%, #ffd39a 0%, #ef9a63 16%, #a34554 43%, #3a1733 74%, #120814 100%)',
+    'radial-gradient(105% 85% at 72% 8%, #f7c084 0%, #ce7455 22%, #6b2c44 56%, #1b0b1e 100%)',
+    'radial-gradient(95% 78% at 70% 10%, #e7a074 0%, #98485b 26%, #3c1e44 62%, #0d0714 100%)',
+    'radial-gradient(90% 76% at 71% 12%, #6b8fa6 0%, #34496b 24%, #221a36 58%, #07070e 100%)'
+  ];
+  const lightData = [
+    { p: [0, 3.2, -24], c: [1.0, .62, .26], k: 1.05 },
+    { p: [-5.1, 1.4, -49], c: [1.0, .52, .18], k: .85 },
+    { p: [5.1, 1.4, -59], c: [1.0, .52, .18], k: .85 },
+    { p: [0, 1.5, -72], c: [1.0, .44, .12], k: 1.3 },
+    { p: [0, 1.5, -86], c: [1.0, .56, .22], k: .9 },
+    { p: [0, 2.9, -94], c: [1.0, .60, .24], k: 1.0 },
+    { p: [0, 1.6, -108], c: [1.0, .56, .22], k: 1.25 }
+  ];
+  const lightPos = new Float32Array(21);
+  const lightCol = new Float32Array(21);
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let progress = 0, smoothed = 0, lastTime = 0, lastTheme = -1, flash = 0, nightValue = -1;
+  let pointerX = 0, pointerY = 0, targetX = 0, targetY = 0;
+  window.addEventListener('pointermove', event => {
+    targetX = event.clientX / window.innerWidth - .5;
+    targetY = event.clientY / window.innerHeight - .5;
+  }, { passive: true });
+  window.addEventListener('pointerleave', () => { targetX = 0; targetY = 0; });
+
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  function perspective(fov, aspect, near, far) {
+    const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+    return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]);
+  }
+  function normalize(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+  function subtract(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function viewMatrix(eye, center, roll = 0) {
+    const z = normalize(subtract(eye, center));
+    const x0 = normalize(cross([0, 1, 0], z));
+    const y0 = cross(z, x0);
+    const c = Math.cos(roll), s = Math.sin(roll);
+    const x = [x0[0] * c + y0[0] * s, x0[1] * c + y0[1] * s, x0[2] * c + y0[2] * s];
+    const y = [y0[0] * c - x0[0] * s, y0[1] * c - x0[1] * s, y0[2] * c - x0[2] * s];
+    return new Float32Array([
+      x[0], y[0], z[0], 0,
+      x[1], y[1], z[1], 0,
+      x[2], y[2], z[2], 0,
+      -x[0] * eye[0] - x[1] * eye[1] - x[2] * eye[2],
+      -y[0] * eye[0] - y[1] * eye[1] - y[2] * eye[2],
+      -z[0] * eye[0] - z[1] * eye[1] - z[2] * eye[2], 1
+    ]);
+  }
+  const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+  function frame(now) {
+    const delta = Math.min(.05, (now - lastTime) / 1000 || .016);
+    lastTime = now;
+    const time = now * .001;
+    const ease = reduced ? 12 : 5.2;
+    smoothed += (progress - smoothed) * (1 - Math.exp(-delta * ease));
+    pointerX += (targetX - pointerX) * (1 - Math.exp(-delta * 3));
+    pointerY += (targetY - pointerY) * (1 - Math.exp(-delta * 3));
+
+    const idx = Math.min(path.length - 2, Math.floor(smoothed));
+    const t = smoothed - idx, e = t * t * (3 - 2 * t), a = path[idx], b = path[idx + 1];
+    const eye = mix3(a.eye, b.eye, e);
+    const look = mix3(a.look, b.look, e);
+    const fov = (a.fov + (b.fov - a.fov) * e) * Math.PI / 180;
+    let roll = (a.roll + (b.roll - a.roll) * e) * Math.PI / 180;
+    if (!reduced) {
+      const swayX = Math.sin(time * .21) * .22, swayY = Math.cos(time * .17) * .1;
+      eye[0] += swayX + pointerX * 1.1; eye[1] += swayY - pointerY * .5;
+      look[0] += swayX * .35 + pointerX * .5; look[1] += swayY * .4 - pointerY * .25;
+      roll += Math.sin(time * .13) * .004;
+    }
+
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.75);
+    const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
+    const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+
+    const night = clamp((smoothed - 5.4) / 5.8, 0, 1);
+    const theme = smoothed < 2.2 ? 0 : smoothed < 6.4 ? 1 : smoothed < 9.6 ? 2 : 3;
+    if (theme !== lastTheme) {
+      canvas.parentElement.style.background = themes[theme];
+      lastTheme = theme;
+    }
+    if (Math.abs(night - nightValue) > .01) {
+      nightValue = night;
+      document.documentElement.style.setProperty('--night', night.toFixed(3));
+    }
+
+    gl.viewport(0, 0, width, height);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const ambient = mix3([.38, .31, .27], [.16, .19, .28], night);
+    const key = mix3([.62, .38, .20], [.14, .20, .36], night);
+    const fog = mix3([.30, .19, .22], [.045, .062, .12], night);
+    flash = Math.max(0, flash - delta * 2.4);
+    const flashValue = flash * (0.7 + 0.3 * Math.sin(now * .06));
+
+    for (let i = 0; i < lightData.length; i++) {
+      const light = lightData[i];
+      const flicker = .8 + .14 * Math.sin(time * 3.1 + i * 1.7) + .06 * Math.sin(time * 7.7 + i * 3.1);
+      lightPos[i * 3] = light.p[0];
+      lightPos[i * 3 + 1] = light.p[1];
+      lightPos[i * 3 + 2] = light.p[2];
+      lightCol[i * 3] = light.c[0] * light.k * flicker;
+      lightCol[i * 3 + 1] = light.c[1] * light.k * flicker;
+      lightCol[i * 3 + 2] = light.c[2] * light.k * flicker;
+    }
+
+    const projection = perspective(fov, width / height, .1, 220);
+    const view = viewMatrix(eye, look, roll);
+    gl.useProgram(program);
+    attrib(positionBuffer, loc.position);
+    attrib(normalBuffer, loc.normal);
+    attrib(colorBuffer, loc.color);
+    gl.uniform3fv(loc.ambient, ambient);
+    gl.uniform3fv(loc.keyColor, key);
+    gl.uniform3fv(loc.sunDir, normalize([.35, .58, .55]));
+    gl.uniform3fv(loc.fogColor, fog);
+    gl.uniform3fv(loc.flash, [flashValue * .55, flashValue * .6, flashValue * .85]);
+    gl.uniform3fv(loc.eye, eye);
+    gl.uniform3fv(loc.lightPos, lightPos);
+    gl.uniform3fv(loc.lightColor, lightCol);
+    gl.uniformMatrix4fv(loc.projection, false, projection);
+    gl.uniformMatrix4fv(loc.view, false, view);
+    gl.drawArrays(gl.TRIANGLES, 0, positions.length / 3);
+
+    gl.useProgram(textProgram);
+    gl.uniformMatrix4fv(textLoc.projection, false, projection);
+    gl.uniformMatrix4fv(textLoc.view, false, view);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(textLoc.texture, 0);
+    for (const panel of panels) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, panel.buffer);
+      gl.enableVertexAttribArray(textLoc.position);
+      gl.vertexAttribPointer(textLoc.position, 3, gl.FLOAT, false, 20, 0);
+      gl.enableVertexAttribArray(textLoc.uv);
+      gl.vertexAttribPointer(textLoc.uv, 2, gl.FLOAT, false, 20, 12);
+      gl.bindTexture(gl.TEXTURE_2D, panel.tex);
+      gl.drawArrays(gl.TRIANGLES, 0, panel.count);
+    }
     requestAnimationFrame(frame);
   }
-  window.templeJourneyScene={setProgress(value){progress=Math.max(0,Math.min(path.length-1,value))}};
+
+  window.templeJourneyScene = {
+    setProgress(value) { progress = clamp(value, 0, path.length - 1); },
+    flash(power = 1) { flash = Math.max(flash, clamp(power, 0, 1.4)); }
+  };
   requestAnimationFrame(frame);
 })();

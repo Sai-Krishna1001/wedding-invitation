@@ -1,92 +1,77 @@
-# Vikram & Nila — A Tamil wedding in 3D
+# Vikram & Nila — An Andhra wedding in 3D
 
-## Run the visual prototype
+A cinematic, scroll-driven wedding invitation built as one continuous journey through a procedural Andhra Pradesh wedding world. A single persistent WebGL canvas carries the guest from a white-and-gold gopuram, through a pillared hall and mango grove courtyard, to a kalyana mandapam, a banana-leaf feast, a lamp-lit reply shrine and a temple tank under monsoon lightning.
 
-The repository includes a browser-ready WebGL prototype. A single 3D camera follows the guest through the gopuram, threshold, pillared hall, courtyard, feast, reply shrine and temple tank. Scroll progress moves the camera continuously; chapter names appear as plain scene captions, without floating cards. The geometry is generated in code because the original 3D models are not in this repository.
+![The white-and-gold gopuram above the mango groves.](screenshots/andhra-gopuram.png)
+
+## Run the prototype
+
+There is no build step. Serve the folder with any static server:
 
 ```sh
 python3 -m http.server 4173
 ```
 
-Then open [http://localhost:4173](http://localhost:4173). Press `Ctrl+C` in the terminal to stop the server. Scroll forward and backward to move the camera through the journey. The reference screenshots remain in `screenshots/` for comparison.
+Then open [http://localhost:4173](http://localhost:4173). Scroll to move the camera, or use the chapter rail on the right. Press `Ctrl+C` in the terminal to stop the server.
 
-We built a wedding invitation as a walk through a Tamil temple. The visit begins among sky lanterns, descends toward the gopuram, passes through a pillared hall and courtyard, and ends beside a temple tank after dark. Along the way, guests can trace a kolam, light a brass lamp, explore the celebrations and seal their RSVP.
+## What makes it modern
 
-![Paper lanterns lift through clouds above the invitation title.](screenshots/lantern-opening.png)
+**Fourteen cinematic camera stops.** The hero and thirteen chapters each have their own eye, look-target, field of view and roll. Scroll position maps to a continuous camera path with damped easing, so the movement feels like a camera operator rather than a slideshow. Low angles, diagonal dolly moves, an aerial crane over the venue and a high descent to the tank keep the framing varied.
 
-## How we made it
+**A living Andhra world.** Everything is generated in code: the tiered gopuram and gateway, carved pillar hall, gold-bordered invitation card, family scrolls, mango and coconut trees, banana plants, marigold and jasmine garlands, brass deepams, muggulu, the mandapam with its sacred fire, the feast table, the reply shrine and the temple tank with floating lamps. The palette is white granite, gold, wine silk, marigold, turmeric and deep green.
 
-**We set the route before designing individual scenes.** The opening, gopuram, doorway, hall and courtyard each give the camera somewhere to go. We used columns and a brief light transition to bridge spaces. The day progresses with the guest, from a bright courtyard for the photographs to dusk at the muhurtham lamp and night around the temple tank.
+**Weather and light.** The scene moves from a warm late afternoon to a blue monsoon night. Seven warm point lights flicker over lamps and fires, while a CSS lightning overlay and a matching scene-wide flash punctuate the dark. The sky gains stars and the stage gradient shifts as the guest descends.
 
-**We mapped scroll position to camera progress.** A single persistent Three.js canvas renders the world through React Three Fiber. Each section of the Next.js page contributes a range along a shared camera path. Lenis and GSAP coordinate updates, and the renderer uses the same progress to position the camera, blend the lighting, and show or hide scene groups. The path works in both directions and the chapter rail can jump to a measured section.
+**A modern invitation shell.** A glass chapter card, a slim chapter rail, a live progress bar and Fraunces / Manrope / Gurajada typography keep the page readable without covering the world. On phones the card becomes a bottom sheet and the rail moves under the header as a compact row of ticks.
 
-**We gave each ritual a gesture.** Guests can nudge the kolam reveal, brush or tap bells, pull down a family scroll, swing a photograph, light wicks, rotate a venue model and serve the next dish. The scene reacts to the guest’s input. Date and venue details, event cards, gallery controls and RSVP inputs live in the page alongside the canvas, where they can use normal browser focus and form behavior.
+### Interactive moments
 
-**We worked from material references.** The painted gopuram uses a temple scan with a rebuilt stone base. We combined carved pillar and relief scans with stone textures, warm lights across the granite, and emissive flames. Instancing keeps repeated objects such as lanterns and lamps economical to draw. The event cards use generated editorial ritual imagery, and the couple photographs shown here are placeholders.
+- **Muggulu** — add dots to the rice-flour pattern at the threshold.
+- **Deepams** — light the five wishes at the muhurtham chapter.
+- **Event cards** — flip Haldi, Sangeet and Muhurtham cards.
+- **Story frames** — open a brass-framed gallery from the courtyard.
+- **Venue mandapam** — rotate the little model left or right.
+- **Feast** — serve Pulihora, Gutti Vankaya, Gongura Pachadi, Pappu, Payasam and Vadiyalu onto the banana leaf.
+- **Reply** — submit a sample RSVP (demo only, nothing leaves the browser).
+- **Blessings** — add a wish and watch another lamp appear by the tank.
+- **Finale** — light the first lamp and start a wave across the courtyard.
 
-**We staged GPU work around the journey.** The lanterns and title load first. Scene groups mount ahead of the camera so shaders and textures can warm up in smaller batches, then release chapter-specific resources after the guest moves on. The renderer adapts pixel density under sustained load and the project uses compressed geometry and GPU-ready textures to help it fit on phones.
+### Accessibility and performance
 
-**We connected the reply and closing rituals.** The RSVP uses semantic controls aligned to the 3D shrine. Pointer users hold the seal, and keyboard users can activate its button. The server handles replies separately from the blessings feed. A blessing can become a lamp on the tank, and the final chapter lights a wave of small oil lamps along the courtyard.
-
-## Build guides
-
-- [prompts.md](prompts.md) contains copy-ready prompts for each section, sample inputs, and acceptance checks.
-- [pseudocode.md](pseudocode.md) describes the scroll, rendering and interaction logic in language-independent steps.
+- Native buttons, links, form controls and dialog semantics with visible focus styles.
+- A skip link, live status region and descriptive labels for the canvas and gallery.
+- `prefers-reduced-motion` removes camera drift, lightning and long transitions.
+- Device pixel ratio is capped and the canvas resizes with the viewport.
+- A WebGL failure adds a readable fallback note instead of hiding the invitation.
 
 ## Screenshots
 
 ### The Gopuram
 
-![The couple’s names above a painted gopuram framed by palms.](screenshots/gopuram.png)
+![A white-and-gold gopuram framed by mango trees and warm lanterns.](screenshots/andhra-gopuram.png)
 
-### The Threshold
+### The Kalyana Mandapam
 
-![A white kolam drawn on stone at the temple entrance.](screenshots/threshold.png)
+![The mandapam with marigold garlands and the sacred fire.](screenshots/andhra-mandapam.png)
 
-### The Pillar Hall
+### The Temple Tank
 
-![Carved columns and slanting light inside the pillared hall.](screenshots/pillar-hall.png)
+![Floating deepams reflected on the temple tank at night.](screenshots/andhra-tank.png)
 
-### The palm-leaf invitation
+## Project files
 
-![A lit palm-leaf invitation at the end of the hall.](screenshots/palm-leaf-invitation.png)
+| File | Purpose |
+| --- | --- |
+| `index.html` | Page shell: hero, sticky stage, chapter card, rail, gallery dialog and footer. |
+| `styles.css` | Modern Andhra visual system, glass card, lightning overlay, responsive layout. |
+| `app.js` | Chapter copy, scroll-to-camera mapping, interactions, lightning scheduler, ambience. |
+| `scene3d.js` | Raw WebGL renderer, procedural world, textured invitation panels and camera path. |
+| `screenshots/` | Gallery frames captured from the current 3D scene. |
+| `prompts.md` | Reusable build prompts for each section of the journey. |
+| `pseudocode.md` | Language-independent scroll, camera and interaction logic. |
 
-### The family scrolls
+## Prototype notes
 
-![Two maroon family scrolls unfurled beside the hall shrine.](screenshots/family-scrolls.png)
-
-### Our Story
-
-![Brass-framed wedding photographs hanging across the courtyard.](screenshots/our-story.png)
-
-### Muhurtham
-
-![A lit kuthuvilakku below five date medallions at dusk.](screenshots/muhurtham.png)
-
-### The Celebrations
-
-![Five photo-led celebration cards in the night courtyard.](screenshots/celebrations.png)
-
-### The Venue
-
-![A miniature temple diorama beside the venue directions card.](screenshots/venue.png)
-
-### The Feast
-
-![An overhead view of a banana leaf filled with dishes.](screenshots/feast.png)
-
-### Your Reply
-
-![A lamp-lit RSVP shrine with attendance, guest and meal controls.](screenshots/rsvp.png)
-
-### Shower Your Blessings
-
-![A gold-framed photograph in a shrine above the temple tank.](screenshots/blessings.png)
-
-## Selected visual credits
-
-- The painted tower is adapted from Archéomatique’s Uthirakosamangai temple scan (CC BY-NC 4.0). [Tower scan](https://sketchfab.com/3d-models/uthirakosamangai-temple-india-7370565d936e4bad8682c73c645f2f54)
-- The opening uses Bayboose’s Sky Lantern Pack (CC Attribution) and Greg Zaal’s sky photograph (CC0). [Sky Lantern Pack](https://sketchfab.com/3d-models/sky-lantern-pack-976380999ca54737ae812e503de3f90b) · [Poly Haven sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky)
-- The pillared hall uses a temple pillar scan (CC BY 4.0) and HAREX-STUDIO’s Mahabalipuram wall relief (CC BY-NC 1.0). [Pillar scan](https://zenodo.org/records/10272130) · [Wall relief](https://zenodo.org/records/10312358)
-- The brass wedding lamp uses nitheeshkumaarmv’s Kutthu Vilakku model (CC BY 4.0). [Lamp model](https://sketchfab.com/3d-models/kutthu-vilakku-aa1dd5a06d6f443ba9145e4183b2d7e7)
-- Placeholder wedding photographs are by Sabesh Photography LTD and One Horizon Productions via Unsplash. [Example wedding photograph](https://unsplash.com/photos/TUmjuM2MZd4) · [Sacred fire photograph](https://unsplash.com/photos/lAze38kfdAs)
+- The couple, families, menu and venue are sample content for a design prototype. Replace them with approved details before sharing.
+- RSVP and blessings are browser-only demos; wire them to a server and validation before a real launch.
+- The 3D world is procedural, so it needs no external model downloads. Google Fonts load from the network; the layout still reads with system fallbacks offline.

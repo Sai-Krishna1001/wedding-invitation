@@ -3,57 +3,104 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171512">
-  <meta name="description" content="A visual prototype of Vikram and Nila's Tamil wedding invitation journey.">
-  <title>Vikram &amp; Nila — Wedding Journey</title>
+  <meta name="theme-color" content="#0b0710">
+  <meta name="description" content="An invitation to the wedding of Vikram and Nila — a cinematic Andhra Pradesh wedding journey.">
+  <title>Vikram &amp; Nila — An Andhra Wedding</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Gurajada&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23511323'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='26' text-anchor='middle' fill='%23eec47c'%3EV%26amp%3BN%3C/text%3E%3C/svg%3E">
+  <meta property="og:title" content="Vikram &amp; Nila — An Andhra Wedding">
+  <meta property="og:description" content="A cinematic 3D invitation through an Andhra wedding courtyard, mandapam and temple tank.">
+  <meta property="og:image" content="screenshots/andhra-gopuram.png">
+  <meta property="og:type" content="website">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <a class="skip-link" href="#journey">Skip to invitation</a>
-  <header class="topbar">
-    <a class="wordmark" href="#journey" aria-label="Vikram and Nila, beginning">V<span>&amp;</span>N</a>
-    <div class="topbar-caption">A wedding journey <i></i> Tamil Nadu, India</div>
-    <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="false"><span class="sound-icon">♫</span><span>Sound off</span></button>
-  </header>
+  <a class="skip-link" href="#chapter-1">Skip to invitation</a>
 
-  <nav class="chapter-nav" aria-label="Invitation chapters" id="chapterNav"></nav>
+  <header class="topbar">
+    <a class="brand" href="#start" aria-label="Vikram and Nila, back to the beginning">
+      <span class="brand-mark">V<span>&amp;</span>N</span>
+      <span class="brand-text"><b>Vikram &amp; Nila</b><i>శుభలేఖ · An Andhra wedding</i></span>
+    </a>
+    <p class="topbar-meta"><i></i> Vijayawada, Andhra Pradesh</p>
+    <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="false">
+      <span class="sound-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span>Sound off</span>
+    </button>
+  </header>
 
   <main id="journey">
     <div class="journey-stage" id="start">
-      <canvas class="world-canvas" id="worldCanvas" aria-label="Three dimensional temple wedding invitation scene"></canvas>
-      <div class="scene-caption" aria-live="polite"><span id="sceneKicker">A TAMIL WEDDING INVITATION</span><h1 id="sceneTitle">Vikram <em>&amp;</em> Nila</h1><p id="sceneLine">With the blessings of our families</p></div>
+      <div class="sky-stars" aria-hidden="true"></div>
+      <div class="sky-orb" aria-hidden="true"></div>
+      <canvas class="world-canvas" id="worldCanvas" role="img" aria-label="A three dimensional Andhra wedding courtyard with mango trees, brass lamps and a kalyana mandapam"></canvas>
+      <div class="stage-vignette" aria-hidden="true"></div>
+      <div class="stage-grain" aria-hidden="true"></div>
+
+      <div class="lightning" id="lightning" aria-hidden="true">
+        <div class="flash-core"></div>
+        <svg class="bolt" viewBox="0 0 200 320" aria-hidden="true"><path d="M118 0 38 178h58l-22 142L170 122h-60L128 0Z"/></svg>
+      </div>
+
+      <section class="hero-copy" aria-labelledby="hero-title">
+        <div class="hero-panel">
+          <p class="hero-telugu telugu">శుభలేఖ</p>
+          <p class="eyebrow">An Andhra wedding invitation</p>
+          <h1 id="hero-title">Vikram <em>&amp;</em><br>Nila</h1>
+          <p class="hero-subtitle">request the joy of your presence<br>as they begin their forever.</p>
+          <div class="hero-details">
+            <div><span>Date</span><b>12 · 02 · 2027</b></div>
+            <div><span>Venue</span><b>Vijayawada</b></div>
+          </div>
+          <a class="pill-link" href="#chapter-1"><span>Enter the celebration</span><b>→</b></a>
+        </div>
+        <div class="scroll-cue"><span class="cue-line"></span> Scroll to wander</div>
+        <p class="hero-side">Krishna river <i></i> Mango groves <i></i> 3D invitation</p>
+      </section>
+
+      <article class="chapter-card is-hidden" id="chapterCard" aria-live="polite">
+        <div class="card-head">
+          <span class="card-index" id="cardIndex">01 <em>/ 13</em></span>
+          <span class="card-telugu telugu" id="cardTelugu"></span>
+        </div>
+        <p class="eyebrow" id="cardEyebrow"></p>
+        <h2 id="cardTitle"></h2>
+        <p class="card-text" id="cardText"></p>
+        <div class="card-extras" id="cardExtras"></div>
+        <div class="card-actions" id="cardActions"></div>
+      </article>
+
+      <div class="stage-label" aria-hidden="true"><span id="progressLabel">The Opening</span><b id="progressCount">00 / 13</b></div>
+      <div class="stage-progress" aria-hidden="true"><span id="progressFill"></span></div>
     </div>
 
-    <section class="chapter hero-copy" data-chapter="0" aria-labelledby="hero-title">
-      <div class="chapter-copy hero-panel">
-        <p class="eyebrow">With the blessings of our families</p>
-        <h1 id="hero-title">Vikram <em>&amp;</em><br>Nila</h1>
-        <p class="hero-subtitle">invite you to join them<br>as they begin their forever.</p>
-        <a class="round-link" href="#chapter-1"><span>Enter the invitation</span><b>↓</b></a>
-        <p class="hero-date">A celebration of love <span>·</span> Tamil Nadu</p>
-      </div>
-      <div class="scroll-cue"><span></span> Scroll to wander</div>
-    </section>
-
+    <div class="hero-space" aria-hidden="true"></div>
     <div id="chapters"></div>
-    <footer class="closing-footer">
-      <span>Vikram <em>&amp;</em> Nila</span>
-      <p>Made with love, shared with everyone we love.</p>
-      <a href="#journey">Return to the beginning ↑</a>
-    </footer>
+    <div class="end-space" aria-hidden="true"></div>
   </main>
 
-  <dialog class="gallery-dialog" id="galleryDialog" aria-label="Wedding photographs">
+  <nav class="chapter-nav" id="chapterNav" aria-label="Invitation chapters"></nav>
+
+  <footer class="closing-footer">
+    <p class="footer-telugu telugu">శుభం</p>
+    <div class="footer-names"><h2>Vikram <em>&amp;</em> Nila</h2><p>12 February 2027 · Vijayawada, Andhra Pradesh</p></div>
+    <p class="footer-note">Scroll back to wander again, or return to the beginning.</p>
+    <a class="footer-link" href="#start">Return to the beginning ↑</a>
+  </footer>
+
+  <dialog class="gallery-dialog" id="galleryDialog" aria-label="Frames from the wedding journey">
     <button class="dialog-close" id="galleryClose" aria-label="Close gallery">×</button>
     <button class="gallery-arrow previous" id="galleryPrev" aria-label="Previous photograph">←</button>
     <img id="galleryImage" alt="">
     <button class="gallery-arrow next" id="galleryNext" aria-label="Next photograph">→</button>
     <div class="gallery-caption" id="galleryCaption"></div>
   </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="no-webgl-note" role="status">This invitation looks best with WebGL enabled. The words and details below are still yours to read.</div>
+
   <script src="scene3d.js"></script>
   <script src="app.js"></script>
 </body>
