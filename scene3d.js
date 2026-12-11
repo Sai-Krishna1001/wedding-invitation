@@ -91,7 +91,8 @@
     water: [.03, .10, .15], flame: [1.0, .61, .17], flameHot: [1.0, .87, .56],
     wood: [.30, .17, .10], skin: [.62, .42, .29], skinDeep: [.43, .26, .17],
     hair: [.075, .048, .038], white: [.95, .93, .88], rose: [.86, .32, .38],
-    cyan: [.30, .72, .92], violet: [.66, .32, .86]
+    cyan: [.30, .72, .92], violet: [.66, .32, .86],
+    elephant: [.47, .45, .44], elephantDark: [.31, .30, .30], tusk: [.95, .91, .80]
   };
   const pushVertex = (p, n, color) => { positions.push(p[0], p[1], p[2]); normals.push(n[0], n[1], n[2]); colors.push(color[0], color[1], color[2]); };
   function normalOf(a, b, c) {
@@ -258,6 +259,21 @@
       sphere(x + Math.cos(a) * .45 * s, .16 + (i % 2) * .1, z + Math.sin(a) * .45 * s, .22 * s, i % 3 ? color : C.leaf, 5, 4);
     }
   }
+  function floralColumn(x, z, s = 1) {
+    // A slim pole wreathed in jasmine and marigold, used to line the processional path.
+    cylinder(x, 1.15 * s, z, .15 * s, 2.3 * s, C.bark, 7);
+    cylinder(x, 2.36 * s, z, .24 * s, .14 * s, C.gold, 9);
+    for (let k = 0; k < 6; k++) {
+      const a = k * 2.39996;
+      sphere(x + Math.cos(a) * .26 * s, 2.42 * s, z + Math.sin(a) * .26 * s, (.27 - k * .012) * s, k % 2 ? C.jasmine : C.marigold, 5, 4);
+    }
+    sphere(x, 2.66 * s, z, .26 * s, C.rose, 6, 4);
+    for (let k = 0; k < 4; k++) {
+      const a = k * Math.PI / 2 + .4;
+      sphere(x + Math.cos(a) * .34 * s, 1.65 * s, z + Math.sin(a) * .34 * s, .16 * s, k % 2 ? C.marigold : C.jasmine, 5, 4);
+    }
+    flowerBed(x, z + .72 * s, .9 * s, C.marigold);
+  }
   function petals(cx, cz, r = 1, color = C.marigold, count = 6) {
     for (let i = 0; i < count; i++) {
       const a = i * 2.39996 + cx * .61;
@@ -414,6 +430,44 @@
     }
   }
 
+  // A caparisoned temple elephant, built low-poly and posed to greet the guests.
+  function elephant(x, z, o = {}) {
+    const s = o.s ?? 1, face = o.face ?? 0;
+    const cos = Math.cos(face), sin = Math.sin(face);
+    const wx = (dx, dz) => x + (dx * cos + dz * sin) * s;
+    const wz = (dx, dz) => z + (-dx * sin + dz * cos) * s;
+    const grey = C.elephant, dark = C.elephantDark;
+
+    for (const [dx, dz] of [[-.62, -.78], [.62, -.78], [-.62, .82], [.62, .82]]) {
+      cylinder(wx(dx, dz), .52 * s, wz(dx, dz), .25 * s, 1.04 * s, dark, 7);
+      cylinder(wx(dx, dz), .07 * s, wz(dx, dz), .28 * s, .14 * s, C.cream, 8);
+    }
+    box(wx(0, 0), 1.62 * s, wz(0, 0), 1.36 * s, 1.42 * s, 2.3 * s, grey);
+    sphere(wx(0, .88), 1.96 * s, wz(0, .88), .73 * s, grey, 8, 6);
+
+    box(wx(0, 0), 2.32 * s, wz(0, 0), 1.46 * s, .18 * s, 1.7 * s, C.silk);
+    box(wx(0, -.12), 2.28 * s, wz(0, -.12), 1.5 * s, .12 * s, .92 * s, C.gold);
+    for (let k = -2; k <= 2; k++) sphere(wx(k * .24, .98), 2.04 * s, wz(k * .24, .98), .07 * s, k % 2 ? C.jasmine : C.marigold, 4, 3);
+
+    const hz = 1.28;
+    sphere(wx(0, hz), 1.98 * s, wz(0, hz), .75 * s, grey, 8, 6);
+    sphere(wx(0, hz + .06), 2.33 * s, wz(0, hz + .06), .46 * s, grey, 7, 5);
+    for (const side of [-1, 1]) {
+      box(wx(side * .78, hz + .12), 2.05 * s, wz(side * .78, hz + .12), .1 * s, .92 * s, .76 * s, dark);
+      box(wx(side * .82, hz + .14), 2.0 * s, wz(side * .82, hz + .14), .05 * s, .58 * s, .48 * s, C.rose);
+      sphere(wx(side * .26, hz + .64), 2.16 * s, wz(side * .26, hz + .64), .055 * s, C.charcoal, 4, 3);
+      const tusk = [[side * .23, 1.58, hz + .52], [side * .29, 1.4, hz + .78], [side * .31, 1.28, hz + 1.0]];
+      tusk.forEach((p, i) => sphere(wx(p[0], p[2]), p[1] * s, wz(p[0], p[2]), (.078 - i * .014) * s, C.tusk, 5, 4));
+    }
+    const trunk = [[0, 1.72, hz + .6], [0, 1.56, hz + .84], [0, 1.32, hz + 1.02], [0, 1.04, hz + 1.1], [0, .82, hz + 1.02], [0, .66, hz + .86], [0, .63, hz + .68]];
+    trunk.forEach((p, i) => sphere(wx(p[0], p[2]), p[1] * s, wz(p[0], p[2]), (.235 - i * .016) * s, i % 2 ? grey : dark, 6, 4));
+
+    sphere(wx(0, hz + .3), 2.5 * s, wz(0, hz + .3), .14 * s, C.gold, 6, 4);
+    garland(wx(-.62, hz + .2), 2.18 * s, wz(-.62, hz + .2), wx(.62, hz + .2), 2.18 * s, wz(.62, hz + .2), 12, .14, .07, C.marigold, C.jasmine);
+    cylinder(wx(0, -1.2), 1.35 * s, wz(0, -1.2), .045 * s, .82 * s, dark, 5);
+    sphere(wx(0, -1.58), .96 * s, wz(0, -1.58), .09 * s, C.charcoal, 5, 4);
+  }
+
   /* -------------------------------------------------------------- structures */
   function gopuram(z = -10) {
     box(0, .45, z, 10.4, .9, 7.2, C.stoneDark);
@@ -445,7 +499,7 @@
       cylinder(sx * 2.4, 4.6, z + 3.6, .14, .22, C.gold, 8);
       sphere(sx * 2.4, 4.3, z + 3.6, .22, C.gold, 6, 5);
     }
-    for (const sx of [-1, 1]) { banana(sx * 6.4, z + 3.4, 1.05); flowerBed(sx * 5.8, z + 4.6, 1.2); }
+    for (const sx of [-1, 1]) flowerBed(sx * 5.8, z + 4.6, 1.2);
   }
   function gateway(z) {
     for (const sx of [-1, 1]) {
@@ -455,7 +509,6 @@
       for (let i = 0; i < 3; i++) box(sx * 4.5, .6 + i * 1.5, z, 1.3, .1, 1.3, C.goldDark);
       cylinder(sx * 4.5, 4.4, z, .58, .25, C.gold, 12);
       sphere(sx * 4.5, 3.98, z, .23, C.gold, 6, 4);
-      banana(sx * 6.1, z + .4, 1.1);
       flowerBed(sx * 5.7, z + 1.7, 1.3);
     }
     box(0, 4.72, z, 10.8, .55, 1.3, C.ivory);
@@ -510,8 +563,6 @@
     sphere(0, 1.42, z, .5, C.flame, 7, 5);
     sphere(.2, 1.75, z - .16, .3, C.flameHot, 6, 4);
     sphere(-.22, 1.66, z + .2, .27, C.flame, 6, 4);
-    banana(-5.4, z + 1.2, 1);
-    banana(5.4, z - 1.4, 1.05);
     flowerBed(-4.5, z + 4.4, 1.3, C.saffron);
     flowerBed(4.5, z + 4.4, 1.3, C.saffron);
   }
@@ -540,8 +591,6 @@
     box(6.6, 1.0, z + 2.2, .9, 1.8, .9, C.stoneDark);
     flowerBed(-6.4, z - 2.2, 1.4);
     flowerBed(6.4, z + 2.2, 1.4);
-    banana(-7.2, z + .6, .9);
-    banana(7.2, z - .8, .95);
   }
   function shrine(z = -94) {
     box(0, 3.05, z - .55, 6.4, 6.3, .5, C.stoneDark);
@@ -581,9 +630,7 @@
       const px = -8 + ((i * 3.7) % 16), pz = z - 5.6 + ((i * 5.3) % 11.2);
       sphere(px, .05, pz, .07, i % 3 ? C.marigold : C.rose, 4, 3);
     }
-    for (const sx of [-1, 1]) { palm(sx * 10.5, z - 3.5, 1.05); banana(sx * 7.2, z - 5.5, 1); }
-    flowerBed(-8.2, z + 5.8, 1.5);
-    flowerBed(8.2, z + 5.8, 1.5);
+    for (const sx of [-1, 1]) { flowerBed(sx * 8.2, z + 5.8, 1.5); }
   }
   function djStage(x = 0, z = -124.4) {
     const deck = 1.08;
@@ -592,6 +639,18 @@
     box(x, 1.09, z + 3.55, 13.6, .07, .12, C.gold);
     for (let i = 0; i < 7; i++) box(x - 5.4 + i * 1.8, 1.08, z + 3.62, .8, .06, .1, i % 2 ? C.flame : C.rose);
     for (let i = 0; i < 2; i++) box(x, .26 + i * .3, z + 3.8 + i * .3, 5 - i * .8, .28, .6, C.stoneDark);
+
+    // A glowing disco apron and colour-washed posts turn the finale into a sangeet.
+    const danceFloor = [C.rose, C.cyan, C.violet, C.marigold, C.flameHot, C.jasmine, C.leafLight, C.gold];
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 9; c++) {
+      box(x - 4.4 + c * 1.1, .06, z + 4.5 + r * 1.1, .86, .06, .86, danceFloor[(r * 9 + c) % danceFloor.length]);
+    }
+    for (const sx of [-1, 1]) {
+      const lc = sx < 0 ? C.cyan : C.violet;
+      cylinder(x + sx * 7.5, 1.9, z + 3.5, .09, 3.8, C.charcoal, 6);
+      sphere(x + sx * 7.5, 3.85, z + 3.5, .21, lc, 6, 4);
+      quad([x + sx * 7.4, 3.75, z + 3.55], [x + sx * 7.6, 3.75, z + 3.55], [x + sx * 6.9, .12, z + .9], [x + sx * 8.1, .12, z + .9], lc, true);
+    }
 
     box(x, 3.5, z - 2.95, 11.6, 4.9, .34, C.charcoal);
     box(x, 5.96, z - 2.7, 11.9, .2, .5, C.goldDark);
@@ -633,6 +692,7 @@
       const spread = (i - 2) * .7;
       quad([lx - .09, 7.2, z - .3], [lx + .09, 7.2, z - .3], [lx + spread + .4, 1.1, z + 3], [lx + spread - .4, 1.1, z + 3], lc, true);
     }
+    for (let i = 0; i < 9; i++) sphere(x - 5.6 + i * 1.4, 8.16, z - .5, .12, danceFloor[i % danceFloor.length], 5, 4);
 
     person(x, z + .55, {
       base: deck, s: .98, face: 0, top: C.charcoal, bottom: C.charcoal,
@@ -660,6 +720,41 @@
     }
     flowerBed(x - 6.4, z + 4.2, 1.4, C.rose);
     flowerBed(x + 6.4, z + 4.2, 1.4, C.marigold);
+  }
+
+  // A traditional sannai melam shares the sangeet stage: nadaswaram and thavil.
+  function nadaswaramPlayer(x, z, s = .78, face = 0) {
+    person(x, z, {
+      base: 1.08, s, face, top: C.cream, bottom: C.ivory, accent: C.gold,
+      sash: true, armsForward: true, turban: true, turbanColor: C.marigold, skin: C.skin
+    });
+    const y0 = 1.08 + 1.12 * s;
+    for (let i = 0; i < 6; i++) {
+      const t = i / 5;
+      sphere(x, y0 - t * .2 * s, z + .18 + t * .82 * s, (.03 + t * .08) * s, C.brass, 5, 4);
+    }
+    sphere(x, y0 - .22 * s, z + 1.04 * s, .17 * s, C.gold, 6, 4);
+    for (let i = 0; i < 3; i++) sphere(x, y0 + .12 * s, z + .18 + i * .05, .055 * s, C.goldDark, 4, 3);
+  }
+  function thavilPlayer(x, z, s = .8, face = 0) {
+    person(x, z, {
+      base: 1.08, s, face, top: C.cream, bottom: C.marigold, accent: C.gold,
+      sash: true, seated: true, skin: C.skinDeep
+    });
+    cylinder(x, 1.08 + .52 * s, z + .52 * s, .35 * s, .56 * s, C.wood, 10);
+    cylinder(x, 1.08 + .8 * s, z + .52 * s, .35 * s, .06 * s, C.cream, 12);
+    cylinder(x, 1.08 + .24 * s, z + .52 * s, .35 * s, .06 * s, C.cream, 12);
+    for (let k = -2; k <= 2; k++) sphere(x + k * .09 * s, 1.08 + .52 * s, z + .52 * s, .03 * s, C.gold, 4, 3);
+  }
+  function sannaiMelam(x, z) {
+    box(x, .5, z, 3.6, 1.0, 3.2, C.wood);
+    box(x, 1.03, z, 3.9, .1, 3.5, C.goldDark);
+    garland(x - 1.7, 1.12, z + 1.58, x + 1.7, 1.12, z + 1.58, 16, .2, .09, C.marigold, C.jasmine);
+    nadaswaramPlayer(x - .95, z - .18, .78, .06);
+    nadaswaramPlayer(x + .12, z + .28, .78, -.05);
+    thavilPlayer(x + 1.06, z - .12, .8, 0);
+    flowerBed(x - 1.7, z + 1.95, .8, C.rose);
+    flowerBed(x + 1.7, z + 1.95, .8, C.marigold);
   }
 
   function people() {
@@ -747,30 +842,32 @@
     floralArch(-45.6);
     floralArch(-79.2);
 
-    // Coconut palms and plantain groves frame the whole courtyard.
-    const palms = [
-      [-11.5, -52, 1.05], [11.8, -57, 1.15], [-11.5, -67, 1.1], [11.5, -71, 1.2],
-      [-10.5, -86, 1.0], [10.8, -89, 1.1], [-13.5, 2, 1.2], [14, -12, 1.25],
-      [-14.5, -24, 1.1], [14.5, -32, 1.15], [-14, -44, 1.05], [14.5, -48, 1.0],
-      [-13.5, -76, 1.1], [13.5, -82, 1.0], [-14, -98, 1.05], [14, -102, 1.1]
-    ];
-    palms.forEach(([x, z, s]) => palm(x, z, s));
-    const bananas = [
-      [-4.6, -44, .9], [4.6, -45, .95], [-4.8, -62, .9], [4.8, -66, 1],
-      [-4.9, -80, .9], [4.9, -82, .95], [-6.4, -98, 1], [6.4, -100, 1],
-      [-8.3, -48, 1.05], [8.4, -56, 1.0], [-8.6, -64, 1.05], [8.2, -74, 1.0],
-      [-8.4, -88, .95], [8.6, -92, 1.0], [11, -44, .95], [-11.6, -40, .9],
-      [-10.8, 6, 1.05], [10.5, 4, 1.0], [-9.8, 18, 1.1], [9.6, 20, 1.0]
-    ];
-    bananas.forEach(([x, z, s]) => banana(x, z, s));
+    // Only two grand plantain trees remain, flanking the gopuram with a pair of greeting elephants.
+    banana(-8.4, -3.1, 2.05);
+    banana(8.4, -3.1, 2.05);
+    elephant(-4.5, -4.4, { face: .12 });
+    elephant(4.5, -4.4, { face: -.12 });
+    for (const sx of [-1, 1]) {
+      floralColumn(sx * 10.4, -1.0, 1.1);
+      flowerBed(sx * 6.9, -1.4, 1.35, sx < 0 ? C.rose : C.marigold);
+    }
+    garland(-4.4, 5.0, -6.24, 0, 4.42, -6.24, 15, .44, .1, C.marigold, C.jasmine);
+    garland(0, 4.42, -6.24, 4.4, 5.0, -6.24, 15, .44, .1, C.marigold, C.jasmine);
+    rangoli(0, -2.0, 1.25);
 
-    // A dense plantain-and-coconut grove frames the entrance and the gopuram.
-    for (const [x, z, s] of [
-      [-7.8, 22, 1.1], [8.2, 24, 1.05], [-8.6, 14, 1.15], [8.4, 12, 1.1],
-      [-7.4, 4, 1.0], [7.6, 2, 1.05], [-8.2, -6, 1.1], [8.4, -8, 1.05],
-      [-10.2, -17, 1.15], [10.4, -19, 1.1], [-12.4, 26, 1.05], [12.6, 28, 1.1]
-    ]) banana(x, z, s);
-    for (const [x, z, s] of [[-12, -2, 1.15], [12.5, 8, 1.2], [-11.5, 18, 1.1], [13, 22, 1.15], [-13, -20, 1.1], [13.5, -20, 1.05]]) palm(x, z, s);
+    // Flower-lined processional paths keep the courtyard lush without trees.
+    for (let z = 2; z >= -100; z -= 8.4) {
+      flowerBed(-6.5, z, 1.05, (Math.round(z) % 2) ? C.marigold : C.rose);
+      flowerBed(6.5, z - 2.4, 1.0, (Math.round(z) % 2) ? C.jasmine : C.saffron);
+      petals(-3.6, z - 1.2, .9, z % 3 ? C.rose : C.marigold, 4);
+      petals(3.6, z - 3.0, .9, z % 3 ? C.jasmine : C.saffron, 4);
+    }
+    // Flower columns mark the gate, the courtyard arches and the final approach.
+    for (const sx of [-1, 1]) {
+      floralColumn(sx * 6.7, -45.6, .95);
+      floralColumn(sx * 6.7, -79.2, .95);
+      floralColumn(sx * 7.4, -118.4, 1.0);
+    }
 
     // Strings of warm bulbs and marigold swags over the courtyard.
     for (let z = -47; z >= -79; z -= 8) {
@@ -798,25 +895,67 @@
     people();
     djStage(0, -124.4);
 
-    // A coconut-and-plantain skyline closes the horizon behind the tank.
-    for (let i = 0; i < 18; i++) {
-      const x = -24 + i * 2.85;
-      if (i % 3 === 1) banana(x, -131 - (i % 4) * 2, 1.45 + (i % 3) * .22);
-      else palm(x, -133 - (i % 3) * 2.5, 1.18 + (i % 4) * .16);
-    }
-    for (let z = -20; z > -100; z -= 14) {
-      palm(-16, z, 1.05);
-      banana(16, z - 7, 1.1);
-    }
-
-    // Floating lanterns above the opening approach.
-    for (let i = 0; i < 14; i++) {
-      const x = -11 + ((i * 37) % 23), z = 28 - (i % 6) * 5.5, y = 7.5 + ((i * 13) % 5) * 1.25;
-      sphere(x, y, z, .25 + (i % 3) * .07, C.flame, 6, 4);
-      sphere(x, y, z, .45 + (i % 3) * .08, [.45, .22, .06], 6, 3);
-    }
+    // A traditional sannai melam joins the sangeet on a side dais.
+    sannaiMelam(-9.7, -122.8);
+    box(-7.4, .55, -122.8, 1.2, .9, 1.6, C.charcoal);
   }
   buildWorld();
+
+  /* --------------------------------------------------------------- birds */
+  // A heart-shaped flock wheels over the gopuram, flapping as a welcome.
+  const BIRD_COUNT = 34, BIRD_VERTS = 12;
+  const birdPositions = new Float32Array(BIRD_COUNT * BIRD_VERTS * 3);
+  const birdNormals = new Float32Array(BIRD_COUNT * BIRD_VERTS * 3);
+  const birdColors = new Float32Array(BIRD_COUNT * BIRD_VERTS * 3);
+  const flock = [];
+  for (let i = 0; i < BIRD_COUNT; i++) {
+    const t = i / BIRD_COUNT * Math.PI * 2;
+    flock.push({
+      hx: 16 * Math.pow(Math.sin(t), 3),
+      hy: 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t),
+      phase: i * 1.73,
+      speed: .82 + (i % 4) * .05,
+      warm: i % 6 === 0
+    });
+    const base = flock[i].warm ? C.gold : C.jasmine;
+    const tip = flock[i].warm ? C.rose : (i % 3 === 0 ? C.rose : C.goldDark);
+    const cols = [base, base, base, base, base, base, base, base, tip, base, base, tip];
+    for (let v = 0; v < BIRD_VERTS; v++) {
+      const o = (i * BIRD_VERTS + v) * 3;
+      birdNormals[o] = 0; birdNormals[o + 1] = 0; birdNormals[o + 2] = 1;
+      // Push the plumage past the warm key light so the flock reads against the sky.
+      birdColors[o] = cols[v][0] * 1.55; birdColors[o + 1] = cols[v][1] * 1.5; birdColors[o + 2] = cols[v][2] * 1.4;
+    }
+  }
+  const birdPosBuffer = gl.createBuffer();
+  const birdNormalBuffer = gl.createBuffer();
+  const birdColorBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, birdPosBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, birdPositions.byteLength, gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, birdNormalBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, birdNormals, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, birdColorBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, birdColors, gl.STATIC_DRAW);
+  function updateBirds(time) {
+    const k = .4, cx0 = 2.5, cy0 = 13.2, cz0 = 8;
+    for (let i = 0; i < BIRD_COUNT; i++) {
+      const b = flock[i];
+      const drift = reduced ? 0 : 1;
+      const cx = cx0 + b.hx * k + Math.sin(time * .8 + b.phase) * .18 * drift;
+      const cy = cy0 + b.hy * k + Math.cos(time * .7 + b.phase) * .16 * drift;
+      const cz = cz0 + Math.sin(time * .6 + b.phase * .7) * .5 * drift;
+      const flap = reduced ? .12 : Math.sin(time * 7 * b.speed + b.phase) * .5;
+      const F = [cx, cy + .02, cz + .34], Bk = [cx, cy + .02, cz - .36];
+      const Lm = [cx - .12, cy + .05, cz], Rm = [cx + .12, cy + .05, cz];
+      const Lw = [cx - .85, cy + flap, cz], Rw = [cx + .85, cy + flap * .85, cz];
+      const verts = [F, Lm, Rm, Bk, Rm, Lm, F, Bk, Lw, F, Bk, Rw];
+      const base = i * BIRD_VERTS * 3;
+      for (let v = 0; v < BIRD_VERTS; v++) {
+        const o = base + v * 3;
+        birdPositions[o] = verts[v][0]; birdPositions[o + 1] = verts[v][1]; birdPositions[o + 2] = verts[v][2];
+      }
+    }
+  }
 
   /* ------------------------------------------------------------ text panels */
   const panels = [];
@@ -1100,7 +1239,10 @@
       }
     }
 
-    const projection = perspective(fov, width / height, .1, 220);
+    // Tall phone screens get a wider vertical field so the gopuram and stage stay framed.
+    const aspect = width / height;
+    const projFov = aspect < .9 ? Math.min(fov * 1.45, 76 * Math.PI / 180) : fov;
+    const projection = perspective(projFov, aspect, .1, 220);
     const view = viewMatrix(eye, look, roll);
     gl.useProgram(program);
     attrib(positionBuffer, loc.position);
@@ -1117,6 +1259,15 @@
     gl.uniformMatrix4fv(loc.projection, false, projection);
     gl.uniformMatrix4fv(loc.view, false, view);
     gl.drawArrays(gl.TRIANGLES, 0, positions.length / 3);
+
+    // The heart-shaped flock is rebuilt every frame, so it gets its own draw call.
+    updateBirds(time);
+    gl.bindBuffer(gl.ARRAY_BUFFER, birdPosBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, birdPositions, gl.DYNAMIC_DRAW);
+    attrib(birdPosBuffer, loc.position);
+    attrib(birdNormalBuffer, loc.normal);
+    attrib(birdColorBuffer, loc.color);
+    gl.drawArrays(gl.TRIANGLES, 0, BIRD_COUNT * BIRD_VERTS);
 
     gl.useProgram(textProgram);
     gl.uniformMatrix4fv(textLoc.projection, false, projection);

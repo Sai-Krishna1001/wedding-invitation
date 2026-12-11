@@ -1,5 +1,5 @@
 const chapters = [
-  {title:"The Gopuram", telugu:"గోపురం", label:"Arrival", eyebrow:"Arrival", text:"A white-and-gold gopuram rises above the coconut groves. Lanterns sway, the first deepams are lit, and the invitation begins beneath an open Andhra sky.", action:"Step through the gate", kind:"next"},
+  {title:"The Gopuram", telugu:"గోపురం", label:"Arrival", eyebrow:"Arrival", text:"A white-and-gold gopuram rises between two grand plantain trees. Greeting elephants flank the path, a flock of birds gathers overhead, and the invitation begins beneath an open Andhra sky.", action:"Step through the gate", kind:"next"},
   {title:"The Threshold", telugu:"గడప", label:"Auspicious beginnings", eyebrow:"Auspicious beginnings", text:"At the doorway, a muggulu is drawn in rice flour and marigold. Add a little more colour to the pattern before the doors open.", action:"Draw the muggulu", kind:"muggulu"},
   {title:"The Pillar Hall", telugu:"స్తంభాల మండపం", label:"The welcome", eyebrow:"A gathering of families", text:"Carved granite, hanging brass lamps and strings of jasmine. Families gather under the pillared hall as the evening cools.", action:"", kind:""},
   {title:"The Invitation", telugu:"పిలుపు", label:"Our invitation", eyebrow:"Words carried with care", text:"On a card bordered in gold, two names are written with the blessings of everyone who raised them. We are so glad you are part of this story.", action:"", kind:""},
@@ -15,7 +15,7 @@ const chapters = [
 ];
 const allChapters = [{title:'The Opening', telugu:'శుభలేఖ'}, ...chapters];
 const photos = [
-  {src:'screenshots/andhra-gopuram.png', alt:'The white and gold gopuram above the coconut palms'},
+  {src:'screenshots/andhra-gopuram.png', alt:'The white and gold gopuram flanked by two plantain trees and greeting elephants'},
   {src:'screenshots/andhra-mandapam.png', alt:'The kalyana mandapam glowing with marigold and lamps'},
   {src:'screenshots/andhra-tank.png', alt:'Floating deepams on the temple tank at night'}
 ];
