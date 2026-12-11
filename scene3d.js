@@ -610,21 +610,16 @@
     box(0, -.06, z, 18, .1, 13.5, C.water);
     for (const sx of [-1, 1]) box(sx * 8.9, .16, z, .7, .55, 14.4, C.stoneDark);
     box(0, .16, z - 6.9, 18.2, .55, .7, C.stoneDark);
+    // Water, ghat steps and lotuses; the sangeet crowd now gathers here instead of a lamp grid.
     for (let i = 0; i < 4; i++) {
       box(0, .04 + i * .16, z + 7.3 + i * .7, 11 - i * .6, .16, .8, C.stoneLight);
       box(0, .06 + i * .16, z - 7.3 - i * .7, 11 - i * .6, .16, .8, C.stoneLight);
-    }
-    for (let i = 0; i < 7; i++) for (let j = 0; j < 4; j++) {
-      const x = -5.6 + i * 1.85, zz = z - 3.4 + j * 2.25;
-      cylinder(x, .08, zz, .24, .08, C.leaf, 8);
-      sphere(x, .26, zz, .12, C.flame, 5, 4);
-      box(x, .05, zz + .6, .12, .01, .8, C.flame);
     }
     for (let i = 0; i < 6; i++) {
       const a = i * 1.7;
       sphere(-4 + Math.cos(a) * 5.5, .06, z - 2 + Math.sin(a) * 3.4, .1, C.marigold, 4, 3);
     }
-    // Lotuses and drifting petals keep the water alive around the lamps.
+    // Lotuses and drifting petals keep the water alive.
     for (const lx of [-7.2, -4.5, 4.5, 7.2]) for (const lz of [z - 5, z + 5]) lotus(lx, lz, .85 + ((Math.abs(lx) + Math.abs(lz)) % 3) * .1);
     for (let i = 0; i < 22; i++) {
       const px = -8 + ((i * 3.7) % 16), pz = z - 5.6 + ((i * 5.3) % 11.2);
@@ -640,16 +635,11 @@
     for (let i = 0; i < 7; i++) box(x - 5.4 + i * 1.8, 1.08, z + 3.62, .8, .06, .1, i % 2 ? C.flame : C.rose);
     for (let i = 0; i < 2; i++) box(x, .26 + i * .3, z + 3.8 + i * .3, 5 - i * .8, .28, .6, C.stoneDark);
 
-    // A glowing disco apron and colour-washed posts turn the finale into a sangeet.
+    // A glowing disco apron turns the finale into a sangeet; the old lamp posts
+    // are gone so the seated crowd has a clear view of the stage.
     const danceFloor = [C.rose, C.cyan, C.violet, C.marigold, C.flameHot, C.jasmine, C.leafLight, C.gold];
     for (let r = 0; r < 3; r++) for (let c = 0; c < 9; c++) {
       box(x - 4.4 + c * 1.1, .06, z + 4.5 + r * 1.1, .86, .06, .86, danceFloor[(r * 9 + c) % danceFloor.length]);
-    }
-    for (const sx of [-1, 1]) {
-      const lc = sx < 0 ? C.cyan : C.violet;
-      cylinder(x + sx * 7.5, 1.9, z + 3.5, .09, 3.8, C.charcoal, 6);
-      sphere(x + sx * 7.5, 3.85, z + 3.5, .21, lc, 6, 4);
-      quad([x + sx * 7.4, 3.75, z + 3.55], [x + sx * 7.6, 3.75, z + 3.55], [x + sx * 6.9, .12, z + .9], [x + sx * 8.1, .12, z + .9], lc, true);
     }
 
     box(x, 3.5, z - 2.95, 11.6, 4.9, .34, C.charcoal);
@@ -698,20 +688,7 @@
       base: deck, s: .98, face: 0, top: C.charcoal, bottom: C.charcoal,
       accent: C.flame, armsUp: true, headphones: true, skin: C.skinDeep
     });
-    const dancers = [
-      [-4.6, 2.0, 1], [-3.4, 2.8, 0], [-2.6, 2.1, 1], [3.2, 2.2, 0],
-      [4.4, 2.8, 1], [5.2, 2.0, 0], [-1.2, 2.9, 1], [1.5, 2.6, 0], [.1, 2.2, 1]
-    ];
-    const tops = [C.rose, C.leafLight, C.marigold, C.cyan, C.silk, C.cream];
-    const bottoms = [C.wine, C.maroon, C.stoneDark, C.leaf, C.silk];
-    dancers.forEach(([dx, dz, up], i) => {
-      person(x + dx, z + dz + .55, {
-        base: deck, s: .84 + (i % 3) * .045, face: i % 2 ? .28 : -.24,
-        female: i % 2 === 0, top: tops[i % tops.length], bottom: bottoms[i % bottoms.length],
-        accent: i % 3 === 0 ? C.jasmine : C.gold, armsUp: Boolean(up),
-        jewelry: i % 3 === 0, garland: i % 5 === 0
-      });
-    });
+    // The dancers are rebuilt every frame in their own buffer so the stage never stands still.
     for (let i = 0; i < 30; i++) {
       const cx = x + Math.sin(i * 2.1) * 6.2;
       const cy = 1.8 + ((i * .37) % 1) * 4.8;
@@ -793,6 +770,42 @@
     person(3.6, -95.2, { s: .92, face: -.35, top: C.ivory, bottom: C.ivory, accent: C.gold, sash: true });
     person(-2.9, -109, { s: .88, face: .2, female: true, top: C.rose, bottom: C.wine, jewelry: true });
     person(3.1, -109.6, { s: .9, face: -.2, top: C.cream, bottom: C.charcoal, accent: C.gold, sash: true });
+
+    // The sangeet audience takes the place of the old lamp grid: guests sit on
+    // the near ghat steps and on the courtyard banks, all facing the dancers.
+    const crowdTops = [C.marigold, C.cream, C.rose, C.cyan, C.saffron, C.leafLight, C.silk];
+    const crowdBottoms = [C.wine, C.ivory, C.maroon, C.charcoal, C.leaf, C.silk];
+    const seat = (gx, gz, base, k, face = Math.PI) => person(gx, gz, {
+      base, s: .8 + (k % 3) * .035, seated: true, face,
+      female: k % 2 === 0, armsUp: k % 5 === 0,
+      top: crowdTops[k % crowdTops.length], bottom: crowdBottoms[k % crowdBottoms.length],
+      accent: k % 3 === 0 ? C.jasmine : C.gold,
+      jewelry: k % 2 === 0, sash: k % 4 === 1
+    });
+
+    // Foreground: backs of guests on the near ghat steps frame the view.
+    [[0, -104.6, .12], [2.2, -104.6, .12], [4.2, -104.6, .12],
+     [1, -103.3, .44], [3.4, -103.3, .44]].forEach(([gx, gz, gy], k) => seat(gx, gz, gy, k));
+
+    // Banks beside the tank, two short rows each, angled toward the stage.
+    for (const sx of [-1, 1]) for (let row = 0; row < 2; row++) for (let col = 0; col < 3; col++) {
+      const k = row * 3 + col;
+      seat(sx * (9.9 + col * 1.3), -113.2 - row * 2.5, 0, k + (sx < 0 ? 1 : 4), Math.PI + sx * .55);
+    }
+
+    // The front row sits on the far ghat steps, right at the dancers' feet.
+    [[-4.4, -119.4, .12], [-2.2, -119.4, .12], [2.2, -119.4, .12], [4.4, -119.4, .12]]
+      .forEach(([gx, gz, gy], k) => seat(gx, gz, gy, k + 2));
+
+    // Friends clap from the stage wings, close to the dancers.
+    for (const sx of [-1, 1]) for (let k = 0; k < 2; k++) {
+      person(sx * 6.35, -121.9 - k * 1.35, {
+        base: 1.08, s: .82, seated: true, face: sx < 0 ? Math.PI / 2 : -Math.PI / 2,
+        female: k % 2 === 0, armsUp: k === 0,
+        top: crowdTops[(k + 3) % crowdTops.length], bottom: crowdBottoms[(k + 2) % crowdBottoms.length],
+        accent: C.gold, jewelry: k % 2 === 0
+      });
+    }
   }
 
   /* --------------------------------------------------------------- the world */
@@ -955,6 +968,129 @@
         birdPositions[o] = verts[v][0]; birdPositions[o + 1] = verts[v][1]; birdPositions[o + 2] = verts[v][2];
       }
     }
+  }
+
+  /* -------------------------------------------------------------- dancers */
+  // The sangeet dancers are rebuilt in their own buffer every frame, so the
+  // stage keeps moving instead of standing in a single frozen pose.
+  const DANCER_CAP = 9000, DANCER_COUNT = 7;
+  const dancerPositions = new Float32Array(DANCER_CAP * 3);
+  const dancerNormals = new Float32Array(DANCER_CAP * 3);
+  const dancerColors = new Float32Array(DANCER_CAP * 3);
+  let dancerVerts = 0;
+
+  function dPush(p, n, color) {
+    if (dancerVerts >= DANCER_CAP) return;
+    const o = dancerVerts * 3;
+    dancerPositions[o] = p[0]; dancerPositions[o + 1] = p[1]; dancerPositions[o + 2] = p[2];
+    dancerNormals[o] = n[0]; dancerNormals[o + 1] = n[1]; dancerNormals[o + 2] = n[2];
+    dancerColors[o] = color[0]; dancerColors[o + 1] = color[1]; dancerColors[o + 2] = color[2];
+    dancerVerts++;
+  }
+  function dQuadN(a, b, c, d, na, nb, nc, nd, color) {
+    dPush(a, na, color); dPush(b, nb, color); dPush(c, nc, color);
+    dPush(a, na, color); dPush(c, nc, color); dPush(d, nd, color);
+  }
+  function dSphere(x, y, z, r, color, seg = 6, rings = 4) {
+    const pt = (p, az) => [x + r * Math.sin(p) * Math.cos(az), y + r * Math.cos(p), z + r * Math.sin(p) * Math.sin(az)];
+    const nr = (p, az) => [Math.sin(p) * Math.cos(az), Math.cos(p), Math.sin(p) * Math.sin(az)];
+    for (let i = 0; i < rings; i++) {
+      const p0 = Math.PI * i / rings, p1 = Math.PI * (i + 1) / rings;
+      for (let j = 0; j < seg; j++) {
+        const a0 = j * Math.PI * 2 / seg, a1 = (j + 1) * Math.PI * 2 / seg;
+        const A = pt(p0, a0), B = pt(p0, a1), D = pt(p1, a0), E = pt(p1, a1);
+        dPush(A, nr(p0, a0), color); dPush(B, nr(p0, a1), color); dPush(E, nr(p1, a1), color);
+        dPush(A, nr(p0, a0), color); dPush(E, nr(p1, a1), color); dPush(D, nr(p1, a0), color);
+      }
+    }
+  }
+  function dRod(a, b, r, color, sides = 5) {
+    const axis = normalize([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+    const ref = Math.abs(axis[1]) > .92 ? [1, 0, 0] : [0, 1, 0];
+    const u = normalize(cross(axis, ref));
+    const v = cross(axis, u);
+    for (let i = 0; i < sides; i++) {
+      const a0 = i * Math.PI * 2 / sides, a1 = (i + 1) * Math.PI * 2 / sides;
+      const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      const n0 = [u[0] * c0 + v[0] * s0, u[1] * c0 + v[1] * s0, u[2] * c0 + v[2] * s0];
+      const n1 = [u[0] * c1 + v[0] * s1, u[1] * c1 + v[1] * s1, u[2] * c1 + v[2] * s1];
+      const p0 = [a[0] + n0[0] * r, a[1] + n0[1] * r, a[2] + n0[2] * r];
+      const p1 = [a[0] + n1[0] * r, a[1] + n1[1] * r, a[2] + n1[2] * r];
+      const p2 = [b[0] + n1[0] * r, b[1] + n1[1] * r, b[2] + n1[2] * r];
+      const p3 = [b[0] + n0[0] * r, b[1] + n0[1] * r, b[2] + n0[2] * r];
+      dQuadN(p0, p1, p2, p3, n0, n1, n1, n0, color);
+    }
+  }
+  const dancerSpots = [[-4.7, .25], [-3.2, .65], [-1.6, .05], [0, .6], [1.6, .05], [3.2, .65], [4.7, .25]];
+  const dancerTops = [C.silk, C.leafLight, C.rose, C.cyan, C.marigold, C.cream, C.saffron];
+  const dancerBottoms = [C.maroon, C.wine, C.leaf, C.charcoal, C.maroon, C.silk, C.wine];
+  function buildDancers(time) {
+    if (reduced && dancerVerts) return;
+    dancerVerts = 0;
+    const beat = reduced ? 0 : time * 3.1;
+    for (let i = 0; i < DANCER_COUNT; i++) {
+      const phase = i * 1.27;
+      const step = Math.sin(beat + phase);
+      const bob = Math.abs(Math.sin(beat + phase)) * .085;
+      const sway = Math.sin(beat * .5 + phase) * .24;
+      const face = -.16 + Math.sin(beat * .32 + phase) * .48;
+      const cosF = Math.cos(face), sinF = Math.sin(face);
+      const scale = .92 + (i % 3) * .05;
+      const x = dancerSpots[i][0] + (i % 3 === 0 ? sway : 0);
+      const z = -122.15 + dancerSpots[i][1] * .55 + (i % 2 ? Math.cos(beat + phase) * .1 : 0);
+      const base = 1.08 + bob;
+      const wx = (dx, dz) => x + (dx * cosF + dz * sinF);
+      const wz = (dx, dz) => z + (-dx * sinF + dz * cosF);
+      const skin = i % 5 === 0 ? C.skinDeep : C.skin;
+      const top = dancerTops[i % dancerTops.length];
+      const bottom = dancerBottoms[i % dancerBottoms.length];
+      const female = i % 2 === 0;
+      const hipY = base + .64 * scale, shoulderY = base + 1.22 * scale, headY = base + 1.5 * scale;
+
+      if (female) {
+        dRod([wx(0, 0), hipY, wz(0, 0)], [wx(0, 0), base + .08, wz(0, 0)], .2 * scale, bottom, 6);
+        dRod([wx(0, 0), hipY, wz(0, 0)], [wx(0, 0), hipY + .05, wz(0, 0)], .205 * scale, C.gold, 6);
+      } else {
+        for (const side of [-1, 1]) {
+          const knee = [wx(side * .11, .04), base + .34 * scale, wz(side * .11, .04)];
+          const footZ = .1 + (side > 0 ? step : -step) * .09;
+          const foot = [wx(side * .15, footZ), base + .04, wz(side * .15, footZ)];
+          dRod([wx(side * .1, 0), hipY, wz(side * .1, 0)], knee, .07 * scale, bottom, 5);
+          dRod(knee, foot, .055 * scale, bottom, 5);
+        }
+      }
+      dRod([wx(0, 0), hipY, wz(0, 0)], [wx(0, 0), shoulderY, wz(0, 0)], .175 * scale, top, 6);
+      dRod([wx(0, 0), hipY + .02, wz(0, 0)], [wx(0, 0), hipY + .08, wz(0, 0)], .18 * scale, C.gold, 6);
+      dRod([wx(0, 0), shoulderY - .02, wz(0, 0)], [wx(0, 0), headY - .08 * scale, wz(0, 0)], .07 * scale, skin, 5);
+
+      for (const side of [-1, 1]) {
+        const wave = Math.sin(beat * 1.12 + phase + (side > 0 ? 0 : Math.PI));
+        const armUp = i % 3 === 0 || (i % 3 === 1 && side === 1);
+        const shoulder = [wx(side * .22, 0), shoulderY - .03 * scale, wz(side * .22, 0)];
+        let elbow, hand;
+        if (armUp) {
+          elbow = [shoulder[0] + side * .23 * scale, shoulder[1] + .25 * scale + wave * .05, shoulder[2] + .04 * scale];
+          hand = [elbow[0] + side * .09 * scale, elbow[1] + .34 * scale + wave * .12, elbow[2] + .07 * scale];
+        } else {
+          elbow = [shoulder[0] + side * .3 * scale, shoulder[1] - .18 * scale + wave * .05, shoulder[2] + .17 * scale];
+          hand = [elbow[0] + side * .22 * scale, elbow[1] - .06 * scale + wave * .2, elbow[2] + .2 * scale];
+        }
+        dRod(shoulder, elbow, .055 * scale, female ? skin : top, 5);
+        dRod(elbow, hand, .048 * scale, skin, 5);
+        dSphere(hand[0], hand[1], hand[2], .06 * scale, skin, 5, 3);
+      }
+
+      dSphere(wx(0, 0), headY, wz(0, 0), .145 * scale, skin, 6, 4);
+      dSphere(wx(0, -.04), headY + .05 * scale, wz(0, -.04), .148 * scale, C.hair, 6, 3);
+      if (female) dSphere(wx(0, -.15), headY - .06 * scale, wz(0, -.15), .1 * scale, C.hair, 5, 3);
+    }
+  }
+  const dancerPosBuffer = gl.createBuffer();
+  const dancerNormalBuffer = gl.createBuffer();
+  const dancerColorBuffer = gl.createBuffer();
+  for (const buffer of [dancerPosBuffer, dancerNormalBuffer, dancerColorBuffer]) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, DANCER_CAP * 3 * 4, gl.DYNAMIC_DRAW);
   }
 
   /* ------------------------------------------------------------ text panels */
@@ -1268,6 +1404,21 @@
     attrib(birdNormalBuffer, loc.normal);
     attrib(birdColorBuffer, loc.color);
     gl.drawArrays(gl.TRIANGLES, 0, BIRD_COUNT * BIRD_VERTS);
+
+    // The sangeet dancers are rebuilt every frame so the stage keeps moving.
+    buildDancers(time);
+    if (dancerVerts) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, dancerPosBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, dancerPositions.subarray(0, dancerVerts * 3), gl.DYNAMIC_DRAW);
+      attrib(dancerPosBuffer, loc.position);
+      gl.bindBuffer(gl.ARRAY_BUFFER, dancerNormalBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, dancerNormals.subarray(0, dancerVerts * 3), gl.DYNAMIC_DRAW);
+      attrib(dancerNormalBuffer, loc.normal);
+      gl.bindBuffer(gl.ARRAY_BUFFER, dancerColorBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, dancerColors.subarray(0, dancerVerts * 3), gl.DYNAMIC_DRAW);
+      attrib(dancerColorBuffer, loc.color);
+      gl.drawArrays(gl.TRIANGLES, 0, dancerVerts);
+    }
 
     gl.useProgram(textProgram);
     gl.uniformMatrix4fv(textLoc.projection, false, projection);

@@ -17,7 +17,7 @@ const allChapters = [{title:'The Opening', telugu:'శుభలేఖ'}, ...chap
 const photos = [
   {src:'screenshots/andhra-gopuram.png', alt:'The white and gold gopuram flanked by two plantain trees and greeting elephants'},
   {src:'screenshots/andhra-mandapam.png', alt:'The kalyana mandapam glowing with marigold and lamps'},
-  {src:'screenshots/andhra-tank.png', alt:'Floating deepams on the temple tank at night'}
+  {src:'screenshots/andhra-tank.png', alt:'The temple tank at night with seated guests and the sangeet stage beyond'}
 ];
 
 history.scrollRestoration = 'manual';
@@ -27,7 +27,7 @@ const dock = document.querySelector('#sceneDock');
 const dockContext = document.querySelector('#dockContext');
 const dots = [];
 let activeChapter = -1;
-let soundOn = false;
+let soundOn = true;
 let mugguluCount = 0, wickCount = 0, flowerCount = 0, rotation = 0, galleryIndex = 0, toastTimer;
 let blessingCount = Number(localStorage.getItem('vn-blessings') || 0);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -294,6 +294,7 @@ setTimeout(scheduleLightning, 4200);
 /* ------------------------------------------------------------------- sound */
 let audioCtx = null, audioGain = null, djGain = null, djTimer = null, djStep = 0, djNextTime = 0;
 let djOn = false, noiseBuffer = null;
+let bedTimer = null, bedStep = 0, bedNext = 0;
 const soundButton = document.querySelector('#soundToggle');
 
 function ensureAudio() {
@@ -351,9 +352,13 @@ function setSound(on, announce = true) {
   audioGain.gain.setValueAtTime(audioGain.gain.value, now);
   audioGain.gain.linearRampToValueAtTime(on ? .05 : 0, now + 1.4);
   soundButton.setAttribute('aria-pressed', String(on));
+  soundButton.setAttribute('aria-label', on ? 'Sound on' : 'Sound off');
   soundButton.querySelector('span:last-child').textContent = on ? 'Sound on' : 'Sound off';
-  if (!on) stopDj();
-  else if (activeChapter >= chapters.length) startDj();
+  if (!on) { stopBed(); stopDj(); }
+  else {
+    startBed();
+    if (activeChapter >= chapters.length) startDj();
+  }
   updateDjButton();
   if (announce) showToast(on ? 'A quiet courtyard ambience, with a sangeet at the end.' : 'Sound off.');
 }
@@ -365,6 +370,54 @@ function getNoiseBuffer() {
   const data = noiseBuffer.getChannelData(0);
   for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
   return noiseBuffer;
+}
+
+/* A slow veena-like phrase keeps the invitation company from the gate to the sangeet. */
+const bedMelody = [
+  293.66, 369.99, 440, 329.63, 293.66, 246.94, 293.66, 369.99,
+  440, 493.88, 587.33, 493.88, 440, 369.99, 329.63, 293.66
+];
+
+function playBedNote(time, frequency, peak, length = 2.4) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = frequency;
+  gain.gain.setValueAtTime(.0001, time);
+  gain.gain.exponentialRampToValueAtTime(peak, time + .09);
+  gain.gain.exponentialRampToValueAtTime(.0001, time + length);
+  osc.connect(gain);
+  gain.connect(audioGain);
+  osc.start(time);
+  osc.stop(time + length + .05);
+}
+
+function scheduleBed() {
+  if (!soundOn || !audioCtx || audioCtx.state !== 'running') return;
+  if (bedNext < audioCtx.currentTime - .3) bedNext = audioCtx.currentTime + .05;
+  const stepDuration = .46;
+  while (bedNext < audioCtx.currentTime + .5) {
+    const step = bedStep % 16;
+    if ([0, 1, 3, 5, 7, 8, 10, 12, 14].includes(step)) {
+      playBedNote(bedNext, bedMelody[step], step % 8 === 0 ? .2 : .13, step % 8 === 0 ? 3.1 : 2.3);
+    }
+    if (step === 6 || step === 14) playBedNote(bedNext, 146.83, .1, 3.4);
+    bedNext += stepDuration;
+    bedStep++;
+  }
+}
+
+function startBed() {
+  if (bedTimer || !audioCtx) return;
+  bedNext = audioCtx.currentTime + .12;
+  bedStep = 0;
+  bedTimer = setInterval(scheduleBed, 120);
+  scheduleBed();
+}
+
+function stopBed() {
+  clearInterval(bedTimer);
+  bedTimer = null;
 }
 
 function playKick(time) {
@@ -457,10 +510,17 @@ function scheduleDj() {
 
 function startDj() {
   if (djOn) return;
-  ensureAudio();
+  // Browsers only allow audio after a real gesture. If the guest reached the
+  // finale by wheel alone, leave the booth's lights on and let the next click
+  // or key start the mix instead of creating a silent autoplay context.
+  if (!audioCtx) {
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) { updateDjButton(); return; }
+    ensureAudio();
+  }
   if (!audioCtx) return;
   if (audioCtx.state === 'suspended') audioCtx.resume();
   djOn = true;
+  stopBed(); // hand the night over to the sangeet without clashing keys
   djStep = 0;
   djNextTime = audioCtx.currentTime + .08;
   const now = audioCtx.currentTime;
@@ -481,6 +541,7 @@ function stopDj() {
   djOn = false;
   clearInterval(djTimer);
   djTimer = null;
+  if (soundOn) startBed();
   if (audioCtx && djGain) {
     const now = audioCtx.currentTime;
     djGain.gain.cancelScheduledValues(now);
@@ -516,6 +577,26 @@ soundButton.addEventListener('click', () => setSound(!soundOn));
 const hashMatch = location.hash.match(/^#chapter-(\d+)$/);
 showChapter(0);
 updateScroll();
+
+// The invitation opens with its music already on. Browsers hold the
+// AudioContext until the first gesture, so we show the on state now and
+// create the context on that first gesture — no autoplay warnings.
+soundOn = true;
+soundButton.setAttribute('aria-pressed', 'true');
+soundButton.setAttribute('aria-label', 'Sound on');
+soundButton.querySelector('span:last-child').textContent = 'Sound on';
+const unlockAudio = event => {
+  if (!soundOn) return;
+  // The sound and DJ buttons own their first click; don't pre-start for them.
+  if (event && (soundButton.contains(event.target) || event.target.closest?.('#djToggle'))) return;
+  if (!audioCtx) { setSound(true, false); return; }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  startBed();
+};
+['pointerdown', 'touchstart', 'keydown', 'click'].forEach(type =>
+  window.addEventListener(type, unlockAudio, { once: true, passive: true })
+);
+
 if (hashMatch) {
   const index = Math.max(1, Math.min(chapters.length, Number(hashMatch[1])));
   window.scrollTo({ top: (index + .5) * window.innerHeight, behavior: 'instant' });

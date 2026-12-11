@@ -1,6 +1,6 @@
 # Vikram & Nila — An Andhra wedding in 3D
 
-A cinematic, scroll-driven wedding invitation built as one continuous journey through a procedural Andhra Pradesh wedding world. A single persistent WebGL canvas carries the guest from a white-and-gold gopuram framed by two grand plantain trees and greeting elephants, through a pillared hall and flower-lined courtyard, to a kalyana mandapam, a flower-dressed feast table, a lamp-lit reply shrine and a temple tank under monsoon lightning, then out to a sangeet stage with a live sannai melam glowing beyond the water.
+A cinematic, scroll-driven wedding invitation built as one continuous journey through a procedural Andhra Pradesh wedding world. A single persistent WebGL canvas carries the guest from a white-and-gold gopuram framed by two grand plantain trees and greeting elephants, through a pillared hall and flower-lined courtyard, to a kalyana mandapam, a flower-dressed feast table, a lamp-lit reply shrine and a temple tank under monsoon lightning, then out to a sangeet stage where seated guests watch the dancers and a live sannai melam.
 
 ![The white-and-gold gopuram between two plantain trees, with greeting elephants.](screenshots/andhra-gopuram.png)
 
@@ -18,9 +18,11 @@ Then open [http://localhost:4173](http://localhost:4173). Scroll to move the cam
 
 **Fourteen cinematic camera stops.** The hero and thirteen chapters each have their own eye, look-target, field of view and roll. Scroll position maps to a continuous camera path with damped easing, so the movement feels like a camera operator rather than a slideshow. Low angles, diagonal dolly moves, an aerial crane over the venue and a high descent to the tank keep the framing varied.
 
-**A living Andhra world.** Everything is generated in code: the tiered gopuram and gateway, two grand plantain trees and a pair of caparisoned greeting elephants, a heart-shaped flock of birds wheeling overhead, carved pillar hall, gold-bordered invitation card, family scrolls, flower columns and processional petal paths, floral arches, marigold and jasmine garlands, hanging brass lamps, muggulu, scattered petals and lotus blossoms, the mandapam with its sacred fire, the flower-dressed feast table, the reply shrine and the temple tank with floating lamps. The wedding party is peopled too: a low-poly bride in wine-and-gold silk, a groom in an ivory sherwani and turban, guests along the hall, courtyard and feast, dancers on the sangeet deck, and a sannai melam of nadaswaram and thavil players. The palette is white granite, gold, wine silk, marigold, turmeric and deep green.
+**A living Andhra world.** Everything is generated in code: the tiered gopuram and gateway, two grand plantain trees and a pair of caparisoned greeting elephants, a heart-shaped flock of birds wheeling overhead, carved pillar hall, gold-bordered invitation card, family scrolls, flower columns and processional petal paths, floral arches, marigold and jasmine garlands, hanging brass lamps, muggulu, scattered petals and lotus blossoms, the mandapam with its sacred fire, the flower-dressed feast table, the reply shrine and the temple tank with its lotuses. The wedding party is peopled too: a low-poly bride in wine-and-gold silk, a groom in an ivory sherwani and turban, guests along the hall, courtyard and feast, a seated sangeet audience, dancers moving continuously across the stage, and a sannai melam of nadaswaram and thavil players. The palette is white granite, gold, wine silk, marigold, turmeric and deep green.
 
-**Weather and light.** The scene moves from a warm late afternoon to a blue monsoon night. Nine point lights — seven warm shrine lights and two animated sangeet lights — flicker over lamps and fires, while disco-washed posts, a glowing dance floor and colour-cycling LEDs turn the finale into a sangeet. A CSS lightning overlay and a matching scene-wide flash punctuate the dark, the sky gains stars and the stage gradient shifts as the guest descends, and the DJ booth's video wall and moving beams wake at the finale.
+**Weather and light.** The scene moves from a warm late afternoon to a blue monsoon night. Nine point lights — seven warm shrine lights and two animated sangeet lights — flicker over lamps and fires, while a glowing dance floor and colour-cycling LEDs turn the finale into a sangeet. A CSS lightning overlay and a matching scene-wide flash punctuate the dark, the sky gains stars and the stage gradient shifts as the guest descends, and the DJ booth's video wall and moving beams wake at the finale.
+
+**Sound on by default.** A low, veena-like phrase and a soft courtyard drone accompany the journey from the first chapter, and the browser-built sangeet mix joins at the finale. Browsers hold audio until the first tap, click or key press, so the invitation shows sound as on and starts the music on that first gesture; the wave toggle mutes everything again at any point.
 
 **A modern invitation shell.** A minimal interaction dock holds only the controls for the current moment, so the 3D world stays visible on every chapter. A slim chapter rail, a live progress bar, the stage label and Fraunces / Manrope / Gurajada typography keep the page readable without covering the world. On phones the dock becomes a bottom sheet and the rail moves under the header as a compact row of ticks. Very short landscape screens hide the rail and compact the sheet.
 
@@ -57,7 +59,7 @@ Then open [http://localhost:4173](http://localhost:4173). Scroll to move the cam
 
 ### The Temple Tank and the Sangeet
 
-![Floating deepams on the temple tank and the sangeet stage with its sannai melam glowing beyond the water.](screenshots/andhra-tank.png)
+![The temple tank with lotuses, a seated audience on the ghat steps and the sangeet stage glowing beyond the water.](screenshots/andhra-tank.png)
 
 ## Project files
 
